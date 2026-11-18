@@ -102,7 +102,12 @@ The IR pins are parked in a safe state here and driven by ir_blaster.c.
 #define PC0_OUTPUT_ENABLE	1
 #define PC0_INPUT_ENABLE	1
 #define PC0_DATA_OUT		LED_OFF
-// Not joined: flash twice a second for 3 minutes, then once every 10 s
+// Deep sleep lets go of the pin: hold the LED off, or it glows dimly
+#define PULL_WAKEUP_SRC_PC0	PM_PIN_PULLUP_10K
+// Don't sleep while the LED is lit (it would go dim or out mid-flash)
+#define LED_KEEP_AWAKE		1
+// Not joined: flash twice a second for 3 minutes, then once every 10 s,
+// also while a join attempt is scanning
 #define PAIRING_FAST_BLINKS	360
 
 // I2C Sensor

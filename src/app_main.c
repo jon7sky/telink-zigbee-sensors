@@ -375,6 +375,19 @@ s32 sensors_timer_cb(void *arg) {
  */
 #ifdef PAIRING_FAST_BLINKS
 static u16 pairing_blinks; // fast LED flashes since the device was last joined
+
+/* Not joined: keep the pairing rhythm going, including while a join attempt
+ * scans the channels (the stack is busy then, and the code below only runs
+ * when it is idle). */
+static void pairing_blink(void) {
+	if(zb_isDeviceJoinedNwk() || g_sensorAppCtx.timerLedEvt)
+		return;
+	if(pairing_blinks < PAIRING_FAST_BLINKS) {
+		pairing_blinks++;
+		light_blink_start(1, 100, 400);
+	} else
+		light_blink_start(1, 50, 10000);
+}
 #endif
 
 void app_task(void)
@@ -383,6 +396,9 @@ void app_task(void)
 #if !USE_BLE
 	sensors_task(NULL);
 	task_keys();
+#endif
+#ifdef PAIRING_FAST_BLINKS
+	pairing_blink();
 #endif
 #if (DEV_SERVICES & SERVICE_PIR)
 	task_pir();
@@ -436,16 +452,12 @@ void app_task(void)
 				light_blink_start(1, 50, 10000);
 #endif // USE_BLINK_LED
 #else // !USE_DISPLAY
-			if(!g_sensorAppCtx.timerLedEvt) {
 #ifdef PAIRING_FAST_BLINKS
-				// pairing mode: flash twice a second for a while, then save the battery
-				if(pairing_blinks < PAIRING_FAST_BLINKS) {
-					pairing_blinks++;
-					light_blink_start(1, 100, 400);
-				} else
-#endif
+			pairing_blink();	// flash twice a second for a while, then save the battery
+#else
+			if(!g_sensorAppCtx.timerLedEvt)
 				light_blink_start(1, 50, 10000);
-			}
+#endif
 			//gpio_write(GPIO_LED, LED_ON); // - не включать PIN_PULLUP/PULLDOWN !
 #endif // USE_DISPLAY
 		}
@@ -469,6 +481,11 @@ void app_task(void)
 			sensor_ht.read_callback();
 		} else
 #endif // USE_SENSOR_TH
+#ifdef LED_KEEP_AWAKE
+		if(gpio_read(GPIO_LED) ? (LED_ON != 0) : (LED_ON == 0)) {
+			// LED lit: sleeping would let go of its pin
+		} else
+#endif
 		{
 			// no timer: the device would sleep until a button press
 			if(!g_sensorAppCtx.timerTaskEvt) {
