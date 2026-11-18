@@ -10,6 +10,9 @@
  *                          follows the real remote (receive only)
  *          BOARD_ZG_IR01TB AC thermostat, on batteries: sends what the hub
  *                          sets (send only, no receiver)
+ *          BOARD_ZG_IR01TL the IR blaster firmware unchanged, joining under its
+ *                          own model so the hub picks the learned-code
+ *                          thermostat driver
  *
  *******************************************************************************************************/
 #ifndef _BOARD_ZG_IR01_H_
@@ -17,7 +20,7 @@
 
 #include "version_cfg.h"
 
-#if (BOARD == BOARD_ZG_IR01 || BOARD == BOARD_ZG_IR01T || BOARD == BOARD_ZG_IR01TB)
+#if (BOARD == BOARD_ZG_IR01 || BOARD == BOARD_ZG_IR01T || BOARD == BOARD_ZG_IR01TB || BOARD == BOARD_ZG_IR01TL)
 
 #define DEV_SERVICES (SERVICE_ZIGBEE | SERVICE_OTA | SERVICE_THS | SERVICE_LED)
 
@@ -75,6 +78,8 @@ The IR pins are parked in a safe state here and driven by ir_blaster.c.
 #define ZCL_BASIC_MODEL_ID	   {10,'Z','G','-','I','R','0','1','T','-','z'} // ZG-IR01T-z
 #elif (BOARD == BOARD_ZG_IR01TB)
 #define ZCL_BASIC_MODEL_ID	   {11,'Z','G','-','I','R','0','1','T','B','-','z'} // ZG-IR01TB-z
+#elif (BOARD == BOARD_ZG_IR01TL)
+#define ZCL_BASIC_MODEL_ID	   {11,'Z','G','-','I','R','0','1','T','L','-','z'} // ZG-IR01TL-z
 #else
 #define ZCL_BASIC_MODEL_ID	   {9,'Z','G','-','I','R','0','1','-','z'} // ZG-IR01-z
 #endif
@@ -196,5 +201,5 @@ The IR pins are parked in a safe state here and driven by ir_blaster.c.
 	#define	DEBUG_INFO_TX_PIN	    GPIO_SWS //print
 #endif
 
-#endif // (BOARD == BOARD_ZG_IR01 || BOARD == BOARD_ZG_IR01T || BOARD == BOARD_ZG_IR01TB)
+#endif // (BOARD == BOARD_ZG_IR01 || ... || BOARD == BOARD_ZG_IR01TL)
 #endif // _BOARD_ZG_IR01_H_

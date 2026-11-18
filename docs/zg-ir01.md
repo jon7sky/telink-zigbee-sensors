@@ -113,6 +113,21 @@ The sensor is still read at its own interval, not at every poll.
 Driver and Hubitat Package Manager manifest:
 [jon7sky/hubitat-zg-ir01](https://github.com/jon7sky/hubitat-zg-ir01).
 
+### Learned-code thermostat (ZGIR01TL)
+
+The `ZGIR01TL` build is this firmware unchanged except for its model name,
+`ZG-IR01TL-z`, so that Hubitat picks the driver
+`drivers/zg-ir01-learned-thermostat.groovy` on its own. That driver shows the
+blaster as an off / heat / cool thermostat whose codes are all learned from the
+air conditioner's remote and stored on the device as `Off`, `Heat 68F`,
+`Cool 22C` and so on. Moving a unit between this build and `ZGIR01` keeps its
+learned codes but not its pairing; remove the device from Hubitat before
+pairing it again, or Hubitat keeps the old driver.
+
+```
+make -s -j PROJECT_NAME=ZGIR01TL POJECT_DEF="-DBOARD=BOARD_ZG_IR01TL" VERSION_BIN=_v0140 ZNAME="HOBEIAN:ZG-IR01TL-z"
+```
+
 ## Build and flash
 
 ```
