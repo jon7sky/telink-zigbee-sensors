@@ -39,6 +39,10 @@
 #define IR_POLL_ACTIVE_WINDOW_MS (15 * 1000)
 #define IR_POLL_IDLE_DEF		4					// 1 s, in 1/4 s
 #define IR_POLL_IDLE_MAX		40					// 10 s
+#define IR_POLL_IMPORT_MS		100					// while a code is being imported
+#define IR_IMPORT_TIMEOUT_MS	10000				// import given up without data for this long
+#define IR_BURST_GAP_TICKS		(40 * 1000 * 16)	// between list / export messages: sent
+													// back to back, some never reached the hub
 
 enum {
 	IR_ST_IDLE = 0,
@@ -55,7 +59,10 @@ enum {
 	IR_CMD_SEND,
 	IR_CMD_ERASE,
 	IR_CMD_ERASE_ALL,
-	IR_CMD_CANCEL
+	IR_CMD_CANCEL,
+	IR_CMD_EXPORT,
+	IR_CMD_IMPORT_BEGIN,
+	IR_CMD_IMPORT_ACK		// import data already copied by the handler: answer it
 };
 
 #define IR_CAP_OVERFLOW			1
@@ -72,6 +79,14 @@ typedef struct {
 	char cmd_name[1 + IR_NAME_MAX];		// names are kept as C strings
 	char cmd_name2[1 + IR_NAME_MAX];	// rename: the new name
 	char learn_name[1 + IR_NAME_MAX];	// learn in progress
+	u16 cmd_num;			// export: offset; import begin: number of timings
+	u8  exporting;			// sending ir_buf as code data
+	u8  importing;			// receiving a code into ir_buf
+	u16 xfer_total;			// timings in ir_buf (export) or expected (import)
+	u16 xfer_off;			// export: next to send; import: next wanted
+	u32 import_tick;		// last import message
+	u32 burst_tick;			// last list / export message sent
+	char import_name[1 + IR_NAME_MAX];
 	ev_timer_event_t *timerLearnEvt;
 	ev_timer_event_t *timerFastPollEvt;
 } ir_ctx_t;
@@ -115,6 +130,8 @@ static void ir_fast_poll(void) {
 }
 
 u32 ir_poll_rate_ms(void) {
+	if(ir.importing)
+		return IR_POLL_IMPORT_MS;
 	if(ir.timerFastPollEvt)
 		return IR_POLL_ACTIVE_MS;
 	return g_zcl_irAttrs.poll_idle * POLL_RATE_QUARTERSECONDS;
@@ -367,8 +384,10 @@ static int ir_list_task(void) {
 		ir.listing = 0;
 		return 0;
 	}
-	if(tl_stackBusy() || !zb_isTaskDone())	// one at a time, after the previous has gone
+	if(tl_stackBusy() || !zb_isTaskDone()	// one at a time, after the previous has gone
+		|| (u32)(clock_time() - ir.burst_tick) < IR_BURST_GAP_TICKS)
 		return 1;
+	ir.burst_tick = clock_time();
 	if(ir.storage_ok && ir_store_iter_next(name, &count)) {
 		ir_code_info(count, name);
 	} else {
@@ -376,6 +395,117 @@ static int ir_list_task(void) {
 		ir.listing = 0;
 	}
 	return 1;
+}
+
+/*******************************************************************
+ * Export and import: codes moved in pieces of IR_CHUNK_TIMINGS through ir_buf
+ */
+static void ir_import_stop(void) {
+	if(ir.importing) {
+		ir.importing = 0;
+		app_pollRateApply();
+	}
+}
+
+/* Another command needs ir_buf: whatever was moving through it stops */
+static void ir_xfer_stop(void) {
+	if(ir.exporting) {
+		ir.exporting = 0;
+		ir_result(IR_STA_EXPORT_STOPPED, ir.xfer_off, "");
+	}
+	ir_import_stop();
+}
+
+static void ir_export_start(const char *name, u16 offset) {
+	u16 count = ir_store_get(name, ir_buf, IR_MAX_TIMINGS);
+	ir_import_stop();
+	if(!count) {
+		ir.exporting = 0;
+		ir_result(IR_STA_NOT_FOUND, 0, name);
+		return;
+	}
+	ir.xfer_total = count;
+	ir.xfer_off = offset < count ? offset : count;
+	ir.exporting = 1;
+}
+
+/* One code data message per call, while the stack is idle */
+static int ir_export_task(void) {
+	u8 buf[4 + 2 * IR_CHUNK_TIMINGS];
+	u16 n;
+	if(!ir.exporting)
+		return 0;
+	if(!zb_isDeviceJoinedNwk()) {
+		ir.exporting = 0;
+		return 0;
+	}
+	if(tl_stackBusy() || !zb_isTaskDone()
+		|| (u32)(clock_time() - ir.burst_tick) < IR_BURST_GAP_TICKS)
+		return 1;
+	ir.burst_tick = clock_time();
+	n = ir.xfer_total - ir.xfer_off;
+	if(n > IR_CHUNK_TIMINGS)
+		n = IR_CHUNK_TIMINGS;
+	buf[0] = ir.xfer_total & 0xff;
+	buf[1] = ir.xfer_total >> 8;
+	buf[2] = ir.xfer_off & 0xff;
+	buf[3] = ir.xfer_off >> 8;
+	memcpy(&buf[4], &ir_buf[ir.xfer_off], 2 * n);	// little-endian, as on the radio
+	ir_send_to_hub(IR_ZCL_CMD_CODE_DATA, buf, 4 + 2 * n);
+	ir.xfer_off += n;
+	if(ir.xfer_off >= ir.xfer_total)
+		ir.exporting = 0;
+	return 1;
+}
+
+static void ir_import_begin(const char *name, u16 count) {
+	ir.exporting = 0;
+	strcpy(ir.import_name, name);
+	ir.xfer_total = count;
+	ir.xfer_off = 0;
+	ir.import_tick = clock_time();
+	ir.importing = 1;
+	app_pollRateApply();
+	ir_result(IR_STA_IMPORT_NEXT, 0, name);
+}
+
+/* The handler has copied the data, if it was the piece wanted: say what comes next */
+static void ir_import_ack(void) {
+	int r;
+	if(!ir.importing) {
+		ir_result(IR_STA_IMPORT_IDLE, 0, "");
+		return;
+	}
+	if(ir.xfer_off < ir.xfer_total) {
+		ir_result(IR_STA_IMPORT_NEXT, ir.xfer_off, "");
+		return;
+	}
+	// complete: an existing code with this name is replaced only now
+	ir_import_stop();
+	r = ir_store_set(ir.import_name, ir_buf, ir.xfer_total);
+	ir_store_changed();
+	if(r == IR_STORE_OK)
+		ir_result(IR_STA_IMPORTED, ir.xfer_total, ir.import_name);
+	else
+		ir_result(r == IR_STORE_FULL ? IR_STA_STORE_FULL : IR_STA_FLASH_ERROR, ir.xfer_total, ir.import_name);
+}
+
+/* Import data, in the handler: [offset u16][timings]. Only the piece wanted next
+ * is taken, so a repeat or a piece out of order is answered but changes nothing. */
+static status_t ir_import_data(u8 *p, u16 n) {
+	u16 off, cnt;
+	if(n < 2 || (n & 1))
+		return ZCL_STA_MALFORMED_COMMAND;
+	off = p[0] | (p[1] << 8);
+	cnt = (n - 2) / 2;
+	if(ir.importing && ir.state == IR_ST_IDLE && off == ir.xfer_off && cnt
+		&& off + cnt <= ir.xfer_total) {
+		memcpy(&ir_buf[off], p + 2, 2 * cnt);
+		ir.xfer_off += cnt;
+	}
+	if(ir.importing)
+		ir.import_tick = clock_time();
+	return ZCL_STA_SUCCESS;
 }
 
 /*******************************************************************
@@ -433,10 +563,30 @@ static status_t ir_zclCmdHandler(zclIncoming_t *pInMsg) {
 	case IR_ZCL_CMD_ERASE:		cmd = IR_CMD_ERASE;		break;
 	case IR_ZCL_CMD_ERASE_ALL:	cmd = IR_CMD_ERASE_ALL;	break;
 	case IR_ZCL_CMD_CANCEL:		cmd = IR_CMD_CANCEL;	break;
+	case IR_ZCL_CMD_EXPORT:		cmd = IR_CMD_EXPORT;	break;
+	case IR_ZCL_CMD_IMPORT_BEGIN: cmd = IR_CMD_IMPORT_BEGIN; break;
+	case IR_ZCL_CMD_IMPORT_DATA:
+		st = ir_import_data(p, n);
+		if(st != ZCL_STA_SUCCESS)
+			return st;
+		cmd = IR_CMD_IMPORT_ACK;
+		n = 0;
+		break;
 	default:
 		return ZCL_STA_UNSUP_CLUSTER_COMMAND;
 	}
-	if(cmd == IR_CMD_LEARN || cmd == IR_CMD_RENAME || cmd == IR_CMD_SEND || cmd == IR_CMD_ERASE)
+	if(cmd == IR_CMD_EXPORT || cmd == IR_CMD_IMPORT_BEGIN) {
+		// [u16] before the name: export offset, or the number of timings to import
+		if(n < 2)
+			return ZCL_STA_MALFORMED_COMMAND;
+		ir.cmd_num = p[0] | (p[1] << 8);
+		p += 2;
+		n -= 2;
+		if(cmd == IR_CMD_IMPORT_BEGIN && (ir.cmd_num < 1 || ir.cmd_num > IR_MAX_TIMINGS))
+			return ZCL_STA_INVALID_FIELD;
+	}
+	if(cmd == IR_CMD_LEARN || cmd == IR_CMD_RENAME || cmd == IR_CMD_SEND || cmd == IR_CMD_ERASE
+		|| cmd == IR_CMD_EXPORT || cmd == IR_CMD_IMPORT_BEGIN)
 		st = ir_name_take(&p, &n, ir.cmd_name);
 	if(st == ZCL_STA_SUCCESS && cmd == IR_CMD_RENAME)
 		st = ir_name_take(&p, &n, ir.cmd_name2);
@@ -462,10 +612,17 @@ static void ir_cmd_exec(void) {
 		ir.listing = 1;		// without storage: just the end marker
 		return;
 	}
+	if(cmd == IR_CMD_IMPORT_ACK) {
+		ir_import_ack();
+		return;
+	}
 	if(!ir.storage_ok) {
 		ir_result(IR_STA_NO_STORAGE, 0, cmd == IR_CMD_ERASE_ALL ? "" : ir.cmd_name);
 		return;
 	}
+	// these use ir_buf: an export or import in progress stops
+	if(cmd == IR_CMD_LEARN || cmd == IR_CMD_SEND || cmd == IR_CMD_RENAME)
+		ir_xfer_stop();
 	if(cmd == IR_CMD_LEARN) {
 		ir_learn_start(ir.cmd_name);
 		return;
@@ -473,6 +630,8 @@ static void ir_cmd_exec(void) {
 	if(ir.state != IR_ST_IDLE)	// anything else ends a learn in progress (and needs ir_buf)
 		ir_learn_end(IR_STA_CANCELLED, 0);
 	switch(cmd) {
+	case IR_CMD_EXPORT:		ir_export_start(ir.cmd_name, ir.cmd_num);	break;
+	case IR_CMD_IMPORT_BEGIN: ir_import_begin(ir.cmd_name, ir.cmd_num);	break;
 	case IR_CMD_SEND:		ir_send(ir.cmd_name);						break;
 	case IR_CMD_RENAME:		ir_rename(ir.cmd_name, ir.cmd_name2);		break;
 	case IR_CMD_ERASE:		ir_erase(ir.cmd_name);						break;
@@ -494,6 +653,10 @@ int ir_task(void) {
 		return 1;
 	}
 	busy = ir_list_task();
+	if(!busy)
+		busy = ir_export_task();
+	if(ir.importing && clock_time_exceed(ir.import_tick, IR_IMPORT_TIMEOUT_MS * 1000))
+		ir_import_stop();		// the hub went away: back to the normal poll rate
 	switch(ir.state) {
 	case IR_ST_LEARN_SETTLE:
 		if(!gpio_read(GPIO_IR_RX))

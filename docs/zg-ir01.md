@@ -83,16 +83,33 @@ frame. A name is `[length][bytes]`; numbers are little-endian.
 | `0x04` erase | hub to device | `[name]` |
 | `0x05` erase all | hub to device | none |
 | `0x06` cancel | hub to device | none: end a learn in progress |
+| `0x07` export | hub to device | `[offset, uint16][name]`: send the code's timings from offset on |
+| `0x08` import begin | hub to device | `[timings, uint16][name]`: a code of that length is coming |
+| `0x09` import data | hub to device | `[offset, uint16][timings, uint16 each]`: up to 24 timings of it |
 | `0x00` code info | device to hub | `[timings, uint16][name]`; timings 0 with an empty name ends the list |
 | `0x01` result | device to hub | `[status][timings, uint16][name]`, after every operation |
+| `0x02` code data | device to hub | `[total, uint16][offset, uint16][timings, uint16 each]`, 24 per message |
 
 The list is sent one code info at a time. If the store changes while a list is
 being sent, the device starts the list again, so a name can arrive twice.
 
+Export and import move a code in pieces of 24 timings (4 us units, starting
+with a mark), so the hub can copy codes between units or keep them in a file.
+An export streams every piece from the offset asked for; the hub asks again
+from the first piece it is missing. An import is answered piece by piece with
+"import next" and the offset wanted, so a lost or repeated piece is harmless;
+the code is stored, replacing one of the same name, when the last piece is in.
+While importing, the device polls every 100 ms; it gives up after 10 s without
+a piece. List and export messages leave 40 ms between them: sent back to back,
+some never reached the hub.
+
 Result status: 1 learning, 2 learned, 3 learn timeout (15 s), 4 code too long,
 5 sent, 6 not found, 8 erased (empty name: all codes), 9 flash error,
 10 no storage, 11 cancelled, 12 store full, 13 name exists (rename target is
-taken), 14 renamed (name = the new name). 7 is no longer used.
+taken), 14 renamed (name = the new name), 15 import next (timings = the offset
+wanted, empty name), 16 imported (timings = its length), 17 no import in
+progress (start again), 18 export stopped by another command (ask again).
+7 is no longer used.
 
 | Attribute | Type | Access | Meaning |
 |---|---|---|---|
