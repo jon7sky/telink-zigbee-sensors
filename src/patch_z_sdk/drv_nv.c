@@ -1031,6 +1031,12 @@ nv_sts_t nv_resetModule(u8 modules){
 nv_sts_t nv_resetAll(void){
 #if NV_ENABLE
 	foreach(i, NV_MAX_MODULS){
+		/* The NWK frame counter must never go backwards: a router that knows this
+		 * device drops its frames as replays until the counter passes the old value.
+		 * So it survives this reset (run when the board changes), as it already
+		 * survives nv_resetToFactoryNew(). */
+		if(i == NV_MODULE_NWK_FRAME_COUNT)
+			continue;
 #if USE_NV_APP
 		if(i != NV_MODULE_APP)
 #endif

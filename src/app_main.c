@@ -27,6 +27,7 @@
 #include "reporting.h"
 #include "ext_ota.h"
 #include "ir_blaster.h"
+#include "ac_thermostat.h"
 //#include "zcl_thermostat_ui_cfg.h"
 #if USE_BLE
 #include "ble_cfg.h"
@@ -458,6 +459,11 @@ void app_task(void)
 			// IR learn or send in progress: stay awake
 		} else
 #endif // USE_IR_BLASTER
+#if USE_AC_THERMOSTAT
+		if(ac_thermostat_task()) {
+			// line powered, the IR receiver stays on: never sleep
+		} else
+#endif // USE_AC_THERMOSTAT
 #if	USE_SENSOR_TH
 		if(sensor_ht.read_callback) {
 			sensor_ht.read_callback();
@@ -568,6 +574,9 @@ void user_app_init(void)
 	init_sensor();
 #if USE_IR_BLASTER
 	ir_init();
+#endif
+#if USE_AC_THERMOSTAT
+	ac_thermostat_init();
 #endif
 
 #if	USE_DISPLAY

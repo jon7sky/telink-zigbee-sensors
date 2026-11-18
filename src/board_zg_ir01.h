@@ -4,13 +4,18 @@
  * @brief   HOBEIAN ZG-IR01 (_TZE200_33rdmvgw): battery Zigbee IR blaster
  *          with temperature / humidity sensor, 2 x AAA
  *
+ *          Two builds of the same hardware:
+ *          BOARD_ZG_IR01   IR blaster: learn and send codes, on batteries
+ *          BOARD_ZG_IR01T  AC thermostat, line powered: an always-on receiver
+ *                          follows the real remote (receive only for now)
+ *
  *******************************************************************************************************/
 #ifndef _BOARD_ZG_IR01_H_
 #define _BOARD_ZG_IR01_H_
 
 #include "version_cfg.h"
 
-#if (BOARD == BOARD_ZG_IR01)
+#if (BOARD == BOARD_ZG_IR01 || BOARD == BOARD_ZG_IR01T)
 
 #define DEV_SERVICES (SERVICE_ZIGBEE | SERVICE_OTA | SERVICE_THS | SERVICE_LED)
 
@@ -38,14 +43,26 @@ at the adapter's RX, and the adapter's TX drives PB7.
 The IR pins are parked in a safe state here and driven by ir_blaster.c.
 */
 
+#if (BOARD == BOARD_ZG_IR01T)
+// AC thermostat, receive only. Needs line power: the receiver is always on and
+// the device never sleeps. Learned codes in flash are left alone (not used).
+#define USE_AC_THERMOSTAT		1
+#define AC_PROTO_MITSUBISHI_AC	1
+#define ZCL_THERMOSTAT_SUPPORT	1
+#else
 // IR learn / send, codes are stored in the upper half of the 1M flash
 #define USE_IR_BLASTER		1
+#endif
 
 #define BLE_MODEL_STR		"ZG-IR01"
 #define BLE_MAN_STR			"HOBEIAN"
 
 #define ZCL_BASIC_MFG_NAME     {7,'H','O','B','E','I','A','N'} // HOBEIAN
+#if (BOARD == BOARD_ZG_IR01T)
+#define ZCL_BASIC_MODEL_ID	   {10,'Z','G','-','I','R','0','1','T','-','z'} // ZG-IR01T-z
+#else
 #define ZCL_BASIC_MODEL_ID	   {9,'Z','G','-','I','R','0','1','-','z'} // ZG-IR01-z
+#endif
 
 // Battery & RF Power
 #define USE_BATTERY 	BATTERY_2AAA
@@ -109,6 +126,22 @@ The IR pins are parked in a safe state here and driven by ir_blaster.c.
 #define PC1_DATA_OUT		0
 #define PULL_WAKEUP_SRC_PC1	PM_PIN_PULLDOWN_100K
 
+#if USE_AC_THERMOSTAT
+// IR receiver power: always on
+#define GPIO_IR_RX_POWER	GPIO_PC4
+#define PC4_FUNC			AS_GPIO
+#define PC4_INPUT_ENABLE	0
+#define PC4_OUTPUT_ENABLE	1
+#define PC4_DATA_OUT		1
+#define PULL_WAKEUP_SRC_PC4	PM_PIN_PULLUP_10K
+
+// IR receiver output: input, interrupt on every edge (ac_thermostat.c)
+#define GPIO_IR_RX			GPIO_PC2
+#define PC2_FUNC			AS_GPIO
+#define PC2_INPUT_ENABLE	1
+#define PC2_OUTPUT_ENABLE	0
+#define PULL_WAKEUP_SRC_PC2	PM_PIN_PULLUP_1M
+#else
 // IR receiver power: off (low)
 #define GPIO_IR_RX_POWER	GPIO_PC4
 #define PC4_FUNC			AS_GPIO
@@ -123,6 +156,7 @@ The IR pins are parked in a safe state here and driven by ir_blaster.c.
 #define PC2_INPUT_ENABLE	0
 #define PC2_OUTPUT_ENABLE	0
 #define PULL_WAKEUP_SRC_PC2	PM_PIN_PULLDOWN_100K
+#endif
 
 // VBAT
 #define SHL_ADC_VBAT		C5P // see in adc.h ADC_InputPchTypeDef
@@ -142,5 +176,5 @@ The IR pins are parked in a safe state here and driven by ir_blaster.c.
 	#define	DEBUG_INFO_TX_PIN	    GPIO_SWS //print
 #endif
 
-#endif // (BOARD == BOARD_ZG_IR01)
+#endif // (BOARD == BOARD_ZG_IR01 || BOARD == BOARD_ZG_IR01T)
 #endif // _BOARD_ZG_IR01_H_

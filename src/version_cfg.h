@@ -111,6 +111,7 @@
 //#define DEVICE_NEXT			63 // ?
 // Fork-local boards: numbered from 200 to stay clear of the upstream sequence
 #define BOARD_ZG_IR01				200 // ZigBee only, HOBEIAN ZG-IR01 battery IR blaster + T&H (SHT40), 2xAAA
+#define BOARD_ZG_IR01T				201 // ZigBee only, ZG-IR01 hardware as a line-powered AC thermostat (follows the remote)
 
 /* Board define */
 #ifndef BOARD

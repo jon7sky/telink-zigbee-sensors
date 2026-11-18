@@ -10,6 +10,7 @@
 #endif
 #include "app_main.h"
 #include "ir_blaster.h"
+#include "ac_thermostat.h"
 #include "lcd.h"
 #if USE_BLE
 #include "zigbee_ble_switch.h"
@@ -115,6 +116,10 @@ const u16 sensorDevice_inClusterList[] =
 #if USE_IR_BLASTER
 	ZCL_CLUSTER_IR_BLASTER,
 #endif
+#if USE_AC_THERMOSTAT
+	ZCL_CLUSTER_HAVC_THERMOSTAT,
+	ZCL_CLUSTER_AC,
+#endif
 };
 
 #if (DEV_SERVICES & SERVICE_PLM)
@@ -155,7 +160,11 @@ const u16 sensorDevice_outClusterList[] =
 const af_simple_descriptor_t sensorDevice_simpleDesc =
 {
 	HA_PROFILE_ID,                      	/* Application profile identifier */
+#if USE_AC_THERMOSTAT
+	HA_DEV_THERMOSTAT,              		/* Application device identifier */
+#else
 	HA_DEV_TEMPERATURE_SENSOR,              /* Application device identifier */
+#endif
 	SENSOR_DEVICE_ENDPOINT,         		/* Endpoint */
 	1,										/* Application device version */
 	0,										/* Reserved */
@@ -658,6 +667,10 @@ const zcl_specClusterInfo_t g_sensorDeviceClusterList[] =
 #endif
 #ifdef ZCL_IAS_ZONE
 	{ZCL_CLUSTER_SS_IAS_ZONE,		MANUFACTURER_CODE_NONE, ZCL_IASZONE_ATTR_NUM,	iasZone_attrTbl,	zcl_iasZone_register,	sensorDevice_iasZoneCb},
+#endif
+#if USE_AC_THERMOSTAT
+	{ZCL_CLUSTER_HAVC_THERMOSTAT,	MANUFACTURER_CODE_NONE, ZCL_THERMOSTAT_ATTR_NUM,	ac_thermostat_attrTbl,	zcl_thermostat_register,	NULL},
+	{ZCL_CLUSTER_AC,				MANUFACTURER_CODE_NONE, ZCL_AC_ATTR_NUM,			ac_attrTbl,				zcl_ac_register,			NULL},
 #endif
 #if USE_IR_BLASTER
 	{ZCL_CLUSTER_IR_BLASTER,		MANUFACTURER_CODE_NONE, ZCL_IR_ATTR_NUM,		ir_attrTbl,			zcl_ir_blaster_register,	NULL},

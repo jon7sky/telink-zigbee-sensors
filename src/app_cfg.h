@@ -157,7 +157,7 @@
 #include "board_th03_zbps.h"
 #elif BOARD == BOARD_KCTW1Z
 #include "board_kctw1z.h"
-#elif BOARD == BOARD_ZG_IR01
+#elif (BOARD == BOARD_ZG_IR01 || BOARD == BOARD_ZG_IR01T)
 #include "board_zg_ir01.h"
 #else
 #error "Define BOARD!"
@@ -173,6 +173,10 @@
 
 #ifndef USE_IR_BLASTER
 #define USE_IR_BLASTER			0 // IR learn/send, see ir_blaster.c
+#endif
+
+#ifndef USE_AC_THERMOSTAT
+#define USE_AC_THERMOSTAT		0 // AC thermostat from IR, see ac_thermostat.c
 #endif
 
 /**********************************************************************
@@ -282,7 +286,8 @@ typedef enum{
 	NV_ITEM_APP_TRIGGER_UI_CFG,
 	NV_ITEM_APP_ONOFF_CFG,
 	NV_ITEM_APP_DHUM_CFG,
-	NV_ITEM_APP_IR_CFG
+	NV_ITEM_APP_IR_CFG,
+	NV_ITEM_APP_AC_STATE
 } nv_item_app_t;
 
 /**********************************************************************

@@ -1,7 +1,8 @@
 
 OUT_DIR += $(SRC_DIR) \
 $(SRC_DIR)/patch_z_sdk \
-$(SRC_DIR)/custom_zcl
+$(SRC_DIR)/custom_zcl \
+$(SRC_DIR)/ac_proto
 
 OBJS += \
 $(OUT_PATH)$(SRC_DIR)/patch_z_sdk/cstartup_8258.o \
@@ -42,6 +43,9 @@ $(OUT_PATH)$(SRC_DIR)/sensor_xbr818.o \
 $(OUT_PATH)$(SRC_DIR)/sensor_rc2417.o \
 $(OUT_PATH)$(SRC_DIR)/sensors_zg223z.o \
 $(OUT_PATH)$(SRC_DIR)/ir_blaster.o \
+$(OUT_PATH)$(SRC_DIR)/ac_thermostat.o \
+$(OUT_PATH)$(SRC_DIR)/ac_proto/ac_proto.o \
+$(OUT_PATH)$(SRC_DIR)/ac_proto/mitsubishi_ac.o \
 $(OUT_PATH)$(SRC_DIR)/ir_store.o \
 $(OUT_PATH)$(SRC_DIR)/zb_appCb.o \
 $(OUT_PATH)$(SRC_DIR)/zcl_appCb.o \

@@ -6,6 +6,9 @@ Board `BOARD_ZG_IR01` (fork-local, not in upstream ZigbeeTLc): a battery Zigbee
 IR blaster with a temperature / humidity sensor, sold as `_TZE200_33rdmvgw` /
 `ZG-IR01`. With this firmware it joins as `HOBEIAN` / `ZG-IR01-z`.
 
+The same hardware, line powered, can also be built as an AC thermostat that
+follows the unit's own remote: see [ZG-IR01 thermostat](zg-ir01t.md).
+
 The point of the firmware is IR codes of any protocol and any practical length.
 The stock firmware decodes and validates each frame and moves codes to the hub
 in chunks, so long codes (a Mitsubishi mini-split sends a 144-bit frame twice,

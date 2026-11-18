@@ -10,6 +10,7 @@ button actions, settings and OTA.
 | Device | Joins Zigbee as | What it is | Build name |
 |---|---|---|---|
 | [HOBEIAN ZG-IR01](zg-ir01.md) | `HOBEIAN` / `ZG-IR01-z` | Battery IR blaster with a temperature and humidity sensor | `ZGIR01` |
+| [HOBEIAN ZG-IR01 thermostat](zg-ir01t.md) | `HOBEIAN` / `ZG-IR01T-z` | The same hardware, line powered, as an AC thermostat that follows the unit's remote | `ZGIR01T` |
 
 ## From upstream (pvvx/ZigbeeTLc)
 

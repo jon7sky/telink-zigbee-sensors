@@ -41,7 +41,6 @@ $(OUT_PATH)/zigbee/zcl/zll_commissioning/zcl_zllTouchLinkJoinOrStart.o \
 $(OUT_PATH)/zigbee/zcl/zll_commissioning/zcl_zll_commissioning.o \
 $(OUT_PATH)/zigbee/zcl/commissioning/zcl_commissioning.o \
 $(OUT_PATH)/zigbee/zcl/commissioning/zcl_commissioning_attr.o \
-$(OUT_PATH)/zigbee/zcl/hvac/zcl_thermostat.o \
 $(OUT_PATH)/zigbee/zcl/measument_sensing/zcl_electrical_measurement.o \
 $(OUT_PATH)/zigbee/zcl/measument_sensing/zcl_electrical_measurement_attr.o \
 $(OUT_PATH)/zigbee/zcl/measument_sensing/zcl_illuminance_measurement.o \
