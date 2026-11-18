@@ -83,20 +83,22 @@ frame. A name is `[length][bytes]`; numbers are little-endian.
 | `0x04` erase | hub to device | `[name]` |
 | `0x05` erase all | hub to device | none |
 | `0x06` cancel | hub to device | none: end a learn in progress |
-| `0x07` export | hub to device | `[offset, uint16][name]`: send the code's timings from offset on |
+| `0x07` export | hub to device | `[tag][offset, uint16][count, uint16][name]`: send count timings (0 = to the end) from offset |
 | `0x08` import begin | hub to device | `[timings, uint16][name]`: a code of that length is coming |
 | `0x09` import data | hub to device | `[offset, uint16][timings, uint16 each]`: up to 24 timings of it |
 | `0x00` code info | device to hub | `[timings, uint16][name]`; timings 0 with an empty name ends the list |
 | `0x01` result | device to hub | `[status][timings, uint16][name]`, after every operation |
-| `0x02` code data | device to hub | `[total, uint16][offset, uint16][timings, uint16 each]`, 24 per message |
+| `0x02` code data | device to hub | `[tag][total, uint16][offset, uint16][timings, uint16 each]`, 24 per message |
 
 The list is sent one code info at a time. If the store changes while a list is
 being sent, the device starts the list again, so a name can arrive twice.
 
 Export and import move a code in pieces of 24 timings (4 us units, starting
 with a mark), so the hub can copy codes between units or keep them in a file.
-An export streams every piece from the offset asked for; the hub asks again
-from the first piece it is missing. An import is answered piece by piece with
+An export streams the pieces asked for, each carrying the hub's tag for that
+code; the hub ignores pieces with another tag (late ones from the code before,
+which once got mixed into the next code) and asks again only for the pieces it
+is missing. An import is answered piece by piece with
 "import next" and the offset wanted, so a lost or repeated piece is harmless;
 the code is stored, replacing one of the same name, when the last piece is in.
 While importing, the device polls every 100 ms; it gives up after 10 s without

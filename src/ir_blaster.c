@@ -80,6 +80,10 @@ typedef struct {
 	char cmd_name2[1 + IR_NAME_MAX];	// rename: the new name
 	char learn_name[1 + IR_NAME_MAX];	// learn in progress
 	u16 cmd_num;			// export: offset; import begin: number of timings
+	u16 cmd_count;			// export: number of timings asked for, 0 = to the end
+	u8  cmd_tag;			// export: the hub's label for this code
+	u8  xfer_tag;			// export: label put on every code data message
+	u16 xfer_end;			// export: stop before this offset
 	u8  exporting;			// sending ir_buf as code data
 	u8  importing;			// receiving a code into ir_buf
 	u16 xfer_total;			// timings in ir_buf (export) or expected (import)
@@ -416,7 +420,10 @@ static void ir_xfer_stop(void) {
 	ir_import_stop();
 }
 
-static void ir_export_start(const char *name, u16 offset) {
+/* Send timings [offset, offset + want) of a code, want 0 = to the end. Every
+ * message carries the hub's tag, so pieces still on their way from an earlier
+ * export can never be taken for this one. */
+static void ir_export_start(const char *name, u8 tag, u16 offset, u16 want) {
 	u16 count = ir_store_get(name, ir_buf, IR_MAX_TIMINGS);
 	ir_import_stop();
 	if(!count) {
@@ -425,13 +432,15 @@ static void ir_export_start(const char *name, u16 offset) {
 		return;
 	}
 	ir.xfer_total = count;
+	ir.xfer_tag = tag;
 	ir.xfer_off = offset < count ? offset : count;
+	ir.xfer_end = (want && want < count - ir.xfer_off) ? ir.xfer_off + want : count;
 	ir.exporting = 1;
 }
 
 /* One code data message per call, while the stack is idle */
 static int ir_export_task(void) {
-	u8 buf[4 + 2 * IR_CHUNK_TIMINGS];
+	u8 buf[5 + 2 * IR_CHUNK_TIMINGS];
 	u16 n;
 	if(!ir.exporting)
 		return 0;
@@ -443,17 +452,18 @@ static int ir_export_task(void) {
 		|| (u32)(clock_time() - ir.burst_tick) < IR_BURST_GAP_TICKS)
 		return 1;
 	ir.burst_tick = clock_time();
-	n = ir.xfer_total - ir.xfer_off;
+	n = ir.xfer_end - ir.xfer_off;
 	if(n > IR_CHUNK_TIMINGS)
 		n = IR_CHUNK_TIMINGS;
-	buf[0] = ir.xfer_total & 0xff;
-	buf[1] = ir.xfer_total >> 8;
-	buf[2] = ir.xfer_off & 0xff;
-	buf[3] = ir.xfer_off >> 8;
-	memcpy(&buf[4], &ir_buf[ir.xfer_off], 2 * n);	// little-endian, as on the radio
-	ir_send_to_hub(IR_ZCL_CMD_CODE_DATA, buf, 4 + 2 * n);
+	buf[0] = ir.xfer_tag;
+	buf[1] = ir.xfer_total & 0xff;
+	buf[2] = ir.xfer_total >> 8;
+	buf[3] = ir.xfer_off & 0xff;
+	buf[4] = ir.xfer_off >> 8;
+	memcpy(&buf[5], &ir_buf[ir.xfer_off], 2 * n);	// little-endian, as on the radio
+	ir_send_to_hub(IR_ZCL_CMD_CODE_DATA, buf, 5 + 2 * n);
 	ir.xfer_off += n;
-	if(ir.xfer_off >= ir.xfer_total)
+	if(ir.xfer_off >= ir.xfer_end)
 		ir.exporting = 0;
 	return 1;
 }
@@ -575,8 +585,17 @@ static status_t ir_zclCmdHandler(zclIncoming_t *pInMsg) {
 	default:
 		return ZCL_STA_UNSUP_CLUSTER_COMMAND;
 	}
-	if(cmd == IR_CMD_EXPORT || cmd == IR_CMD_IMPORT_BEGIN) {
-		// [u16] before the name: export offset, or the number of timings to import
+	if(cmd == IR_CMD_EXPORT) {
+		// [tag][offset u16][count u16] before the name
+		if(n < 5)
+			return ZCL_STA_MALFORMED_COMMAND;
+		ir.cmd_tag = p[0];
+		ir.cmd_num = p[1] | (p[2] << 8);
+		ir.cmd_count = p[3] | (p[4] << 8);
+		p += 5;
+		n -= 5;
+	} else if(cmd == IR_CMD_IMPORT_BEGIN) {
+		// [timings u16] before the name
 		if(n < 2)
 			return ZCL_STA_MALFORMED_COMMAND;
 		ir.cmd_num = p[0] | (p[1] << 8);
@@ -630,7 +649,7 @@ static void ir_cmd_exec(void) {
 	if(ir.state != IR_ST_IDLE)	// anything else ends a learn in progress (and needs ir_buf)
 		ir_learn_end(IR_STA_CANCELLED, 0);
 	switch(cmd) {
-	case IR_CMD_EXPORT:		ir_export_start(ir.cmd_name, ir.cmd_num);	break;
+	case IR_CMD_EXPORT:		ir_export_start(ir.cmd_name, ir.cmd_tag, ir.cmd_num, ir.cmd_count); break;
 	case IR_CMD_IMPORT_BEGIN: ir_import_begin(ir.cmd_name, ir.cmd_num);	break;
 	case IR_CMD_SEND:		ir_send(ir.cmd_name);						break;
 	case IR_CMD_RENAME:		ir_rename(ir.cmd_name, ir.cmd_name2);		break;

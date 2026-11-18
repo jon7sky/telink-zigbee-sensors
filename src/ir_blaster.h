@@ -26,15 +26,16 @@
 #define IR_ZCL_CMD_ERASE					0x04 // [name]
 #define IR_ZCL_CMD_ERASE_ALL				0x05 // -
 #define IR_ZCL_CMD_CANCEL					0x06 // -: cancel a learn
-#define IR_ZCL_CMD_EXPORT					0x07 // [offset u16][name]: send the code's timings
-												 // from offset on, as code data messages
+#define IR_ZCL_CMD_EXPORT					0x07 // [tag][offset u16][count u16][name]: send count
+												 // timings (0 = to the end) from offset, as code
+												 // data messages carrying the tag
 #define IR_ZCL_CMD_IMPORT_BEGIN				0x08 // [timings u16][name]: a code is coming
 #define IR_ZCL_CMD_IMPORT_DATA				0x09 // [offset u16][timings u16 x n]: part of it;
 												 // stored once the last one is in
 /* Server to client */
 #define IR_ZCL_CMD_CODE_INFO				0x00 // [timings u16][name], 0 + empty name = end of list
 #define IR_ZCL_CMD_RESULT					0x01 // [status][timings u16][name], after every operation
-#define IR_ZCL_CMD_CODE_DATA				0x02 // [total u16][offset u16][timings u16 x n], export
+#define IR_ZCL_CMD_CODE_DATA				0x02 // [tag][total u16][offset u16][timings u16 x n], export
 
 #define IR_NAME_MAX							64
 #define IR_CHUNK_TIMINGS					24	 // timings per code data / import data message
