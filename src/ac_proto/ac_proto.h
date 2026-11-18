@@ -63,6 +63,11 @@ typedef struct {
 	int (*decode)(const uint16_t *t, int n, uint8_t *raw);
 	/* Frame bytes to state. Returns 0 if the bytes are not a valid frame. */
 	int (*parse)(const uint8_t *raw, int len, ac_state_t *st);
+	/* State to frame bytes, values clamped to what the protocol can express.
+	 * Returns the length in bytes. NULL: receive only. */
+	int (*encode)(const ac_state_t *st, uint8_t *raw);
+	/* Frame bytes to the timings to send (frame repeats included). Returns the count. */
+	int (*timings)(const uint8_t *raw, int len, uint16_t *t, int max);
 } ac_proto_t;
 
 const ac_proto_t *ac_proto_find(uint16_t id);
@@ -81,6 +86,10 @@ int ac_match(uint16_t t, int mark, uint32_t us);
 /* Read nbytes LSB first from index i (the first bit mark). Returns the index after the
  * last bit's space, or -1. The last space may be missing or long (end of the frame). */
 int ac_pd_read_lsb(const uint16_t *t, int n, int i, const ac_pd_timing_t *tm, uint8_t *out, int nbytes);
+/* Build 'repeats' copies of a frame: header, bits LSB first, a footer mark, and a gap
+ * between copies (none after the last). Returns the count, or 0 if it doesn't fit. */
+int ac_pd_write_lsb(uint16_t *t, int max, const ac_pd_timing_t *tm, const uint8_t *raw, int nbytes,
+		uint16_t footer_mark, uint16_t gap, int repeats);
 
 #if AC_PROTO_MITSUBISHI_AC
 extern const ac_proto_t ac_proto_mitsubishi_ac;

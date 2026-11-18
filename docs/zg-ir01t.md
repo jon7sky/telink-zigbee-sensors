@@ -8,8 +8,9 @@ Its IR receiver stays on: when someone uses the air conditioner's own remote,
 it decodes the frame and the thermostat follows. Hubitat (or any Zigbee hub)
 then shows the unit's mode, setpoint, fan and vanes.
 
-This first version is **receive only**: it learns nothing and sends no IR, and
-the thermostat attributes are read only. Sending is planned.
+This build is **receive only**: it learns nothing and sends no IR, and the
+thermostat attributes are read only. The battery build
+[ZG-IR01 thermostat, battery](zg-ir01tb.md) is the sending one.
 
 ## Summary
 

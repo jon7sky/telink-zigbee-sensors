@@ -4,10 +4,12 @@
  * @brief   HOBEIAN ZG-IR01 (_TZE200_33rdmvgw): battery Zigbee IR blaster
  *          with temperature / humidity sensor, 2 x AAA
  *
- *          Two builds of the same hardware:
+ *          Three builds of the same hardware:
  *          BOARD_ZG_IR01   IR blaster: learn and send codes, on batteries
  *          BOARD_ZG_IR01T  AC thermostat, line powered: an always-on receiver
- *                          follows the real remote (receive only for now)
+ *                          follows the real remote (receive only)
+ *          BOARD_ZG_IR01TB AC thermostat, on batteries: sends what the hub
+ *                          sets (send only, no receiver)
  *
  *******************************************************************************************************/
 #ifndef _BOARD_ZG_IR01_H_
@@ -15,7 +17,7 @@
 
 #include "version_cfg.h"
 
-#if (BOARD == BOARD_ZG_IR01 || BOARD == BOARD_ZG_IR01T)
+#if (BOARD == BOARD_ZG_IR01 || BOARD == BOARD_ZG_IR01T || BOARD == BOARD_ZG_IR01TB)
 
 #define DEV_SERVICES (SERVICE_ZIGBEE | SERVICE_OTA | SERVICE_THS | SERVICE_LED)
 
@@ -47,6 +49,17 @@ The IR pins are parked in a safe state here and driven by ir_blaster.c.
 // AC thermostat, receive only. Needs line power: the receiver is always on and
 // the device never sleeps. Learned codes in flash are left alone (not used).
 #define USE_AC_THERMOSTAT		1
+#define AC_THERMOSTAT_RX		1
+#ifdef AC_SELFTEST				// bench test build: also sends, see ac_thermostat.c
+#define AC_THERMOSTAT_TX		1
+#endif
+#define AC_PROTO_MITSUBISHI_AC	1
+#define ZCL_THERMOSTAT_SUPPORT	1
+#elif (BOARD == BOARD_ZG_IR01TB)
+// AC thermostat, send only, on batteries: the receiver stays off.
+// Learned codes in flash are left alone (not used).
+#define USE_AC_THERMOSTAT		1
+#define AC_THERMOSTAT_TX		1
 #define AC_PROTO_MITSUBISHI_AC	1
 #define ZCL_THERMOSTAT_SUPPORT	1
 #else
@@ -60,6 +73,8 @@ The IR pins are parked in a safe state here and driven by ir_blaster.c.
 #define ZCL_BASIC_MFG_NAME     {7,'H','O','B','E','I','A','N'} // HOBEIAN
 #if (BOARD == BOARD_ZG_IR01T)
 #define ZCL_BASIC_MODEL_ID	   {10,'Z','G','-','I','R','0','1','T','-','z'} // ZG-IR01T-z
+#elif (BOARD == BOARD_ZG_IR01TB)
+#define ZCL_BASIC_MODEL_ID	   {11,'Z','G','-','I','R','0','1','T','B','-','z'} // ZG-IR01TB-z
 #else
 #define ZCL_BASIC_MODEL_ID	   {9,'Z','G','-','I','R','0','1','-','z'} // ZG-IR01-z
 #endif
@@ -126,7 +141,7 @@ The IR pins are parked in a safe state here and driven by ir_blaster.c.
 #define PC1_DATA_OUT		0
 #define PULL_WAKEUP_SRC_PC1	PM_PIN_PULLDOWN_100K
 
-#if USE_AC_THERMOSTAT
+#if AC_THERMOSTAT_RX
 // IR receiver power: always on
 #define GPIO_IR_RX_POWER	GPIO_PC4
 #define PC4_FUNC			AS_GPIO
@@ -176,5 +191,5 @@ The IR pins are parked in a safe state here and driven by ir_blaster.c.
 	#define	DEBUG_INFO_TX_PIN	    GPIO_SWS //print
 #endif
 
-#endif // (BOARD == BOARD_ZG_IR01 || BOARD == BOARD_ZG_IR01T)
+#endif // (BOARD == BOARD_ZG_IR01 || BOARD == BOARD_ZG_IR01T || BOARD == BOARD_ZG_IR01TB)
 #endif // _BOARD_ZG_IR01_H_

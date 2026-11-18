@@ -93,8 +93,49 @@ static void test_mitsubishi_ac(void) {
 	CHECK(ac_proto_decode_any(t, n, raw, &len) == NULL, "NEC rejected");
 }
 
+/* Encode -> timings -> decode -> parse gives the same state back */
+static void test_mitsubishi_ac_encode(void) {
+	const ac_proto_t *p = ac_proto_find(AC_PROTO_ID_MITSUBISHI_AC);
+	static const ac_state_t states[] = {
+		{ 1, AC_MODE_HEAT, 2150, AC_FAN_AUTO,  AC_VANE_AUTO,  3,             0 },
+		{ 1, AC_MODE_COOL, 1600, 1,            1,             1,             0 },
+		{ 1, AC_MODE_COOL, 3100, 4,            5,             5,             0 },
+		{ 1, AC_MODE_DRY,  2400, 2,            3,             AC_WVANE_WIDE, 0 },
+		{ 1, AC_MODE_AUTO, 2250, 3,            AC_VANE_AUTO,  AC_WVANE_AUTO, 0 },
+		{ 1, AC_MODE_FAN,  2000, AC_FAN_QUIET, AC_VANE_SWING, 2,             0 },
+		{ 1, AC_MODE_HEAT, 1000, AC_FAN_AUTO,  AC_VANE_AUTO,  3,             AC_FLAG_ISAVE },
+		{ 0, AC_MODE_HEAT, 2300, AC_FAN_AUTO,  AC_VANE_AUTO,  3,             0 },
+	};
+	uint8_t raw[AC_RAW_MAX], raw2[AC_RAW_MAX];
+	uint16_t t[1200];
+	ac_state_t st;
+	CHECK(p && p->encode && p->timings, "encoder present");
+	if(!p || !p->encode)
+		return;
+	for(unsigned i = 0; i < sizeof(states) / sizeof(states[0]); i++) {
+		int len = p->encode(&states[i], raw), len2 = 0;
+		int n = p->timings(raw, len, t, 1200);
+		const ac_proto_t *q;
+		CHECK(n == 583, "state %u: %d timings", i, n);
+		q = ac_proto_decode_any(t, n, raw2, &len2);
+		CHECK(q == p && len2 == len && !memcmp(raw, raw2, len), "state %u: decodes to the same bytes", i);
+		CHECK(p->parse(raw2, len2, &st), "state %u: parses", i);
+		CHECK(st.power == states[i].power && st.mode == states[i].mode && st.fan == states[i].fan
+				&& st.vane == states[i].vane && st.wide_vane == states[i].wide_vane
+				&& st.flags == states[i].flags, "state %u: same settings", i);
+		CHECK(st.setpoint == states[i].setpoint, "state %u: setpoint %d, expected %d", i, st.setpoint, states[i].setpoint);
+	}
+	/* out of range: clamped, not wrapped */
+	{
+		ac_state_t s = { 1, AC_MODE_COOL, 4000, 9, 9, 9, 0 };
+		int len = p->encode(&s, raw);
+		CHECK(p->parse(raw, len, &st) && st.setpoint == 3100 && st.fan == AC_FAN_AUTO, "clamped");
+	}
+}
+
 int main(void) {
 	test_mitsubishi_ac();
+	test_mitsubishi_ac_encode();
 	printf(fails ? "%d FAILED\n" : "all passed\n", fails);
 	return fails != 0;
 }

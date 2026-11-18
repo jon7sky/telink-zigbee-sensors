@@ -11,6 +11,7 @@ button actions, settings and OTA.
 |---|---|---|---|
 | [HOBEIAN ZG-IR01](zg-ir01.md) | `HOBEIAN` / `ZG-IR01-z` | Battery IR blaster with a temperature and humidity sensor | `ZGIR01` |
 | [HOBEIAN ZG-IR01 thermostat](zg-ir01t.md) | `HOBEIAN` / `ZG-IR01T-z` | The same hardware, line powered, as an AC thermostat that follows the unit's remote | `ZGIR01T` |
+| [HOBEIAN ZG-IR01 thermostat, battery](zg-ir01tb.md) | `HOBEIAN` / `ZG-IR01TB-z` | The same hardware on batteries, as an AC thermostat that sends the hub's settings to the unit | `ZGIR01TB` |
 
 ## From upstream (pvvx/ZigbeeTLc)
 

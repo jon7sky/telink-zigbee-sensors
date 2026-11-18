@@ -7,6 +7,7 @@
 #include "app_main.h"
 #include "app_ui.h"
 #include "ir_blaster.h"
+#include "ac_thermostat.h"
 #include "reporting.h"
 #ifdef ZCL_ON_OFF
 #include "app_onoff.h"
@@ -228,6 +229,12 @@ void sensorDevice_zclWriteReqCmd(u16 clusterId, zclWriteCmd_t *pWriteReqCmd)
 			ir_zcl_write(attr[i].attrID, attr[i].attrData);
 	} else
 #endif // USE_IR_BLASTER
+#if USE_AC_THERMOSTAT
+	if(clusterId == ZCL_CLUSTER_HAVC_THERMOSTAT || clusterId == ZCL_CLUSTER_AC) {
+		for(int i = 0; i < numAttr; i++)
+			ac_thermostat_write(clusterId, attr[i].attrID);
+	} else
+#endif // USE_AC_THERMOSTAT
 #if defined(ZCL_ILLUMINANCE_LEVEL_SENSING) && defined(ZCL_OCCUPANCY_SENSING)
 	if(clusterId == ZCL_CLUSTER_MS_OCCUPANCY_SENSING) {
 		zcl_occupanceConfig_save(0);

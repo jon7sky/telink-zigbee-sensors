@@ -67,4 +67,29 @@ int ac_pd_read_lsb(const uint16_t *t, int n, int i, const ac_pd_timing_t *tm, ui
 	return i;
 }
 
+static int put(uint16_t *t, int n, int max, int mark, uint32_t us) {
+	if(n >= max)
+		return -1;
+	t[n] = (uint16_t)((us / 4) | (mark ? AC_T_MARK : 0));
+	return n + 1;
+}
+
+int ac_pd_write_lsb(uint16_t *t, int max, const ac_pd_timing_t *tm, const uint8_t *raw, int nbytes,
+		uint16_t footer_mark, uint16_t gap, int repeats) {
+	int n = 0;
+	for(int r = 0; r < repeats; r++) {
+		n = put(t, n, max, 1, tm->hdr_mark);
+		if(n > 0) n = put(t, n, max, 0, tm->hdr_space);
+		for(int b = 0; n > 0 && b < nbytes * 8; b++) {
+			n = put(t, n, max, 1, tm->bit_mark);
+			if(n > 0) n = put(t, n, max, 0, ((raw[b >> 3] >> (b & 7)) & 1) ? tm->one_space : tm->zero_space);
+		}
+		if(n > 0) n = put(t, n, max, 1, footer_mark);
+		if(n > 0 && r + 1 < repeats) n = put(t, n, max, 0, gap);
+		if(n < 0)
+			return 0;
+	}
+	return n;
+}
+
 #endif
