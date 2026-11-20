@@ -34,7 +34,19 @@ void battery_detect(bool startup_flg)
 		battery_level = BATTERY_SAFETY_THRESHOLD;
 	adc_channel_init(SHL_ADC_VBAT);
 	measured_battery.mv = get_adc_mv(0);
+#if USE_PRINTF
+	{	// log each new low under 2.7 V, in 50 mV steps
+		static u16 bat_min_logged = 2750;
+		if(measured_battery.mv + 50 <= bat_min_logged) {
+			bat_min_logged = measured_battery.mv;
+			sws_printf("bat low %d mV\n", measured_battery.mv);
+		}
+	}
+#endif
 	if(measured_battery.mv < battery_level){
+		sws_printf("bat %d mV < %d: sleep %d s, then reboot\n",
+			measured_battery.mv, battery_level, LOW_POWER_SLEEP_TIME_ms / 1000);
+		sws_buffer_flush();
 #if PM_ENABLE
 #if USE_DISPLAY
 		display_off();

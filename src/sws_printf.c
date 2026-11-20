@@ -71,6 +71,110 @@ void sws_buffer_flush(void) {
 	}
 }
 
+#elif FLASH_PRINTF_MODE
+
+/*
+ * Log ring in flash, FLOG_SECTORS x 4K at FLOG_ADDR. Read it back over SWire
+ * (e.g. TC.exe rf 74000 8192 -o log.bin) and decode with tools/flog_decode.py.
+ * Record: 0xA5, text length, seq (u16 LE), uptime seconds (u32 LE), text
+ * without the '\n'. A record never straddles a sector; when one is full the next
+ * is erased and writing carries on there, so the oldest lines go first.
+ */
+#define FLOG_MAGIC		0xA5
+#define FLOG_HDR		8
+#define FLOG_SECTOR		0x1000
+#define FLOG_END		(FLOG_ADDR + FLOG_SECTORS * FLOG_SECTOR)
+
+u32 flog_uptime;			// seconds, counted in the app's measure loop
+static u32 flog_wr;			// next write address, 0 until sws_init()
+static u16 flog_seq;
+static u8 flog_len;
+static u8 flog_line[FLOG_LINE_MAX];
+
+/* Walk one sector's records. Returns the address after the last one. */
+static u32 flog_scan(u32 sec, u8 *used, u16 *last_seq) {
+	u8 h[FLOG_HDR];
+	u32 a = sec;
+	*used = 0;
+	while (a + FLOG_HDR <= sec + FLOG_SECTOR) {
+		flash_read_page(a, FLOG_HDR, h);
+		if (h[0] != FLOG_MAGIC)
+			break;
+		*used = 1;
+		*last_seq = h[2] | (h[3] << 8);
+		a += FLOG_HDR + h[1];
+	}
+	return a;
+}
+
+void sws_init(void) {
+	u32 best_end = 0;
+	u16 best_seq = 0;
+	for (u32 sec = FLOG_ADDR; sec < FLOG_END; sec += FLOG_SECTOR) {
+		u8 b, used;
+		u16 seq = 0;
+		flash_read_page(sec, 1, &b);
+		if (b != FLOG_MAGIC && b != 0xFF) {	// not ours: make it usable
+			flash_erase_sector(sec);
+			continue;
+		}
+		u32 end = flog_scan(sec, &used, &seq);
+		if (used && (!best_end || (s16)(seq - best_seq) > 0)) {
+			best_end = end;
+			best_seq = seq;
+		}
+	}
+	if (best_end) {
+		flog_wr = best_end;
+		flog_seq = best_seq + 1;
+	} else {
+		flog_wr = FLOG_ADDR;
+		flog_seq = 0;
+	}
+	flog_len = 0;
+}
+
+static void flog_write(void) {
+	u8 h[FLOG_HDR];
+	if (!flog_wr || !flog_len)
+		return;
+	u32 sec = flog_wr & ~(FLOG_SECTOR - 1);
+	if (flog_wr + FLOG_HDR + flog_len > sec + FLOG_SECTOR) {
+		sec += FLOG_SECTOR;
+		if (sec >= FLOG_END)
+			sec = FLOG_ADDR;
+		flash_erase_sector(sec);
+		flog_wr = sec;
+	}
+	h[0] = FLOG_MAGIC;
+	h[1] = flog_len;
+	h[2] = flog_seq;
+	h[3] = flog_seq >> 8;
+	h[4] = flog_uptime;
+	h[5] = flog_uptime >> 8;
+	h[6] = flog_uptime >> 16;
+	h[7] = flog_uptime >> 24;
+	flash_write_page(flog_wr + FLOG_HDR, flog_len, flog_line);
+	flash_write_page(flog_wr, FLOG_HDR, h);	// header last: a cut write reads as the end
+	flog_wr += FLOG_HDR + flog_len;
+	flog_seq++;
+	flog_len = 0;
+}
+
+void sws_putchar(unsigned char c) {
+	if (c == '\n' || c == '\r') {
+		flog_write();
+		return;
+	}
+	flog_line[flog_len++] = c;
+	if (flog_len >= FLOG_LINE_MAX)
+		flog_write();
+}
+
+void sws_buffer_flush(void) {
+	flog_write();
+}
+
 #else // GPIO_PRINTF_MODE
 
 #ifndef DEBUG_INFO_TX_PIN
@@ -122,7 +226,7 @@ void sws_putchar(unsigned char c)
 	irq_restore(r);
 }
 
-#endif // SWS_PRINTF_MODE / GPIO_PRINTF_MODE
+#endif // SWS_PRINTF_MODE / FLASH_PRINTF_MODE / GPIO_PRINTF_MODE
 
 //------ sws_puts -----------
 /* Write a string to the send buffer */

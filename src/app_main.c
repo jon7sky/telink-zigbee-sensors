@@ -322,6 +322,9 @@ extern u8 blt_state;
 	while(clock_time() - g_sensorAppCtx.secTimeTik >= CLOCK_16M_SYS_TIMER_CLK_1S) {
 		g_sensorAppCtx.secTimeTik += CLOCK_16M_SYS_TIMER_CLK_1S;
 		g_sensorAppCtx.reportUpSec++; // + 1 sec
+#if FLASH_PRINTF_MODE
+		flog_uptime++;
+#endif
 	}
 }
 
@@ -577,6 +580,7 @@ void user_app_init(void)
 	zb_init();
 	/* Register stack CB */
 	zb_zdoCbRegister((zdo_appIndCb_t *)&appCbLst);
+	sws_printf("linkRetry=%d longPoll=%dqs\n", zdo_af_get_link_retry_threshold(), g_zcl_pollCtrlAttrs.longPollInterval);
 
 #if	USE_DISPLAY
 	LCD_INIT_DELAY();

@@ -12,7 +12,9 @@
 //#define GPIO_PRINTF_MODE	1
 //#define SWS_PRINTF_MODE	1
 
-#define USE_PRINTF (SWS_PRINTF_MODE || GPIO_PRINTF_MODE)
+/* FLASH_PRINTF_MODE: lines go to a log ring in flash (see sws_printf.c), read back
+   later over SWire with the programmer. For debugging a sensor in place. */
+#define USE_PRINTF (SWS_PRINTF_MODE || GPIO_PRINTF_MODE || FLASH_PRINTF_MODE)
 
 #if USE_PRINTF
 
@@ -54,6 +56,19 @@ int sws_ready(void);
 /* Waiting for the transfer to end. (Use before sleep) */
 void sws_buffer_flush(void);
 
+
+#elif FLASH_PRINTF_MODE
+
+/* Two 4K sectors between the end of the largest OTA image (0x40000 + 208K)
+   and the MAC sector at 0x76000; nothing else uses them on 512K flash. */
+#define FLOG_ADDR		0x74000
+#define FLOG_SECTORS	2
+#define FLOG_LINE_MAX	100
+
+extern unsigned int flog_uptime;
+#define sws_ready()
+/* Write out a partial line (use before sleep) */
+void sws_buffer_flush(void);
 
 #else // if GPIO_PRINTF_MODE
 

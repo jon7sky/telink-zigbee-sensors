@@ -376,7 +376,7 @@ void up_PollRate(u32 period_ms) {
  * @return  None
  */
 void zb_bdbCommissioningCb(u8 status, void *arg){
-	sws_printf("BDB Status: %02x\n", status);
+	sws_printf("BDB Status: %02x parent %04x\n", status, zb_getParentShortAddr());
 	switch(status){
 		case BDB_COMMISSION_STA_SUCCESS:
 			sws_puts("BDB: join\n");
