@@ -174,10 +174,30 @@ static s32 keyTimerCb(void *arg) {
 	}
 	return 0;
 }
+#if USE_DISPLAY && defined(ZCL_THERMOSTAT_UI_CFG)
+#define KEY_TAP_MAX_MS		500	// a press shorter than this counts as a tap
+#define KEY_DOUBLE_TAP_MS	700	// second tap must start within this of the first's release
+static u32 keyReleaseTime;
+static u8 keyLastWasTap;	// the last press was a tap that can start a double tap
+static u8 keyToggled;		// this press completed a double tap
+
+/* Toggle the temperature unit on the LCD and save it */
+static void toggle_temp_unit(void) {
+	g_zcl_thermostatUICfgAttrs.TemperatureDisplayMode ^= 1;
+	g_zcl_thermostatUICfgAttrs.TemperatureDisplayMode &= 1;
+	zcl_thermostatConfig_save(0);
+	sensor_ht.flag |= FLG_MEASURE_HT_LCD;
+	if(!g_zcl_thermostatUICfgAttrs.display_off) {
+		show_th();
+		update_lcd();
+	}
+}
+#endif
+
 /*******************************************************************
  * @brief	Button click detect:
  * 			short press button = send reports
- * 			keep press button 2s = Temperature DisplayMode С/F
+ * 			double tap = Temperature DisplayMode С/F (as the stock Tuya firmware)
  * 			keep press button 7s = Zigbee reset
  * 			keep press button 15s = Factory reset
  */
@@ -210,20 +230,6 @@ void task_keys(void) {
 			tl_bdbReset2FN();
 			//nv_resetAll();
 		}
-#if USE_DISPLAY && defined(ZCL_THERMOSTAT_UI_CFG)
-		else if((g_sensorAppCtx.key_on_flag & 1)
-			&&	clock_time_exceed(g_sensorAppCtx.keyPressedTime, 1900 * 1000)) { // 2 sec
-			g_sensorAppCtx.key_on_flag &= ~1;
-			g_zcl_thermostatUICfgAttrs.TemperatureDisplayMode ^= 1;
-			g_zcl_thermostatUICfgAttrs.TemperatureDisplayMode &= 1;
-//			zcl_thermostatConfig_save(0);
-			sensor_ht.flag |= FLG_MEASURE_HT_LCD;
-			if(!g_zcl_thermostatUICfgAttrs.display_off) {
-				show_th();
-				update_lcd();
-			}
-		}
-#endif
 	}
 	u8 button_on = gpio_read(BUTTON1)? BUTTON1_ON : BUTTON1_OFF;
 	if(button_on) {
@@ -231,6 +237,11 @@ void task_keys(void) {
 		if(!g_sensorAppCtx.keyPressed) {
 			// event button on
 			light_on();
+#if USE_DISPLAY && defined(ZCL_THERMOSTAT_UI_CFG)
+			keyToggled = keyLastWasTap && !clock_time_exceed(keyReleaseTime, KEY_DOUBLE_TAP_MS * 1000);
+			if(keyToggled)
+				toggle_temp_unit();
+#endif
 			g_sensorAppCtx.key_on_flag = 0xff;
 			g_sensorAppCtx.keyPressedTime = clock_time();
 			app_set_thb_report();
@@ -261,13 +272,15 @@ void task_keys(void) {
 		if(g_sensorAppCtx.keyPressed) {
 			// event button off
 			light_off();
+#if USE_DISPLAY && defined(ZCL_THERMOSTAT_UI_CFG)
+			// A tap that just toggled the unit doesn't start another double tap
+			keyLastWasTap = (!keyToggled
+				&& !clock_time_exceed(g_sensorAppCtx.keyPressedTime, KEY_TAP_MAX_MS * 1000));
+			keyReleaseTime = clock_time();
+#endif
 			if(g_sensorAppCtx.key_on_flag) {
 				if((g_sensorAppCtx.key_on_flag & 2) == 0)
 					drv_pm_longSleep(PM_SLEEP_MODE_DEEPSLEEP, PM_WAKEUP_SRC_TIMER, 3*1000);
-#if	USE_DISPLAY && defined(ZCL_THERMOSTAT_UI_CFG)
-				else if((g_sensorAppCtx.key_on_flag & 1) == 0)
-					zcl_thermostatConfig_save(0);
-#endif
 			}
 		}
 		g_sensorAppCtx.key_on_flag = 0;
