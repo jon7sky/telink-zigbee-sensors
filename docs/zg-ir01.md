@@ -120,6 +120,19 @@ progress (start again), 18 export stopped by another command (ask again).
 
 During a learn the LED blinks and the device stays awake.
 
+## LED
+
+| Pattern | Meaning |
+|---|---|
+| One flash twice a second (3 min), then one every 10 s | No network yet: looking for one to join. Open pairing on the hub. |
+| Two flashes every 2 s (3 min), then two every 10 s | Lost its network or restarted: rejoining it. It comes back by itself; a short press of the button tries at once. |
+| Ten slow blinks, once a second | Joined or rejoined. |
+| Five quick flashes at start | Restarted from deep sleep: after a firmware error (system exception) or a low battery. |
+| Fast steady blink, four a second | Learning a code (up to 15 s). |
+| One very short blip | A code was received by Import Codes and saved. |
+| On briefly | Sending a code, or the button is held. |
+| Slow blink, once a second, for as long as asked | Identify from the hub. |
+
 ## Battery life and response time
 
 The device sleeps between polls. It polls at the idle interval (1 s by

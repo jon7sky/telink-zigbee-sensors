@@ -33,6 +33,7 @@ typedef struct{
 
 	u16 ledOnTime;	// used blink
 	u16 ledOffTime; // used blink
+	u16 ledPauseTime; // used blink: off time after the last flash of a group, 0 = ledOffTime
 
 	u8 	oriSta;		// original state before blink
 	u8 	sta;		// current state in blink

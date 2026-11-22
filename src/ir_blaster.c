@@ -144,17 +144,32 @@ u32 ir_poll_rate_ms(void) {
 /*******************************************************************
  * Messages to the coordinator (no binding needed)
  */
+/* The stack's timer pool (TIMER_EVENT_NUM slots) is shared with every message
+ * waiting for an APS ack. When the hub's acks are lost the slots run out and the
+ * next timer request is a system exception, so a message is dropped instead
+ * while the pool is nearly full: the hub repeats what it gets no answer to. */
+static bool ir_can_send(void) {
+	return ev_timer_enough();
+}
+
 static void ir_send_to_hub(u8 cmdId, u8 *buf, u8 len) {
 	epInfo_t dstEpInfo;
 	if(!zb_isDeviceJoinedNwk())
 		return;
+	if(!ir_can_send()) {
+		sws_printf("tx %d skip\n", cmdId);
+		return;
+	}
 	TL_SETSTRUCTCONTENT(dstEpInfo, 0);
 	dstEpInfo.profileId = HA_PROFILE_ID;
 	dstEpInfo.dstAddrMode = APS_SHORT_DSTADDR_WITHEP;
 	dstEpInfo.dstAddr.shortAddr = 0x0000;
 	dstEpInfo.dstEp = 1;
-	zcl_sendCmd(SENSOR_DEVICE_ENDPOINT, &dstEpInfo, ZCL_CLUSTER_IR_BLASTER, cmdId,
+	status_t st = zcl_sendCmd(SENSOR_DEVICE_ENDPOINT, &dstEpInfo, ZCL_CLUSTER_IR_BLASTER, cmdId,
 			TRUE, ZCL_FRAME_SERVER_CLIENT_DIR, TRUE, MANUFACTURER_CODE_NONE, ZCL_SEQ_NUM, len, buf);
+	if(st != ZCL_STA_SUCCESS)
+		sws_printf("tx %d st %d\n", cmdId, st);
+	(void)st;
 }
 
 /* [timings u16][name], or with a status byte in front */
@@ -388,7 +403,7 @@ static int ir_list_task(void) {
 		ir.listing = 0;
 		return 0;
 	}
-	if(tl_stackBusy() || !zb_isTaskDone()	// one at a time, after the previous has gone
+	if(tl_stackBusy() || !zb_isTaskDone() || !ir_can_send()	// one at a time, after the previous has gone
 		|| (u32)(clock_time() - ir.burst_tick) < IR_BURST_GAP_TICKS)
 		return 1;
 	ir.burst_tick = clock_time();
@@ -448,7 +463,7 @@ static int ir_export_task(void) {
 		ir.exporting = 0;
 		return 0;
 	}
-	if(tl_stackBusy() || !zb_isTaskDone()
+	if(tl_stackBusy() || !zb_isTaskDone() || !ir_can_send()
 		|| (u32)(clock_time() - ir.burst_tick) < IR_BURST_GAP_TICKS)
 		return 1;
 	ir.burst_tick = clock_time();
@@ -476,6 +491,7 @@ static void ir_import_begin(const char *name, u16 count) {
 	ir.import_tick = clock_time();
 	ir.importing = 1;
 	app_pollRateApply();
+	sws_printf("ib %s\n", name);
 	ir_result(IR_STA_IMPORT_NEXT, 0, name);
 }
 
@@ -493,9 +509,12 @@ static void ir_import_ack(void) {
 	// complete: an existing code with this name is replaced only now
 	ir_import_stop();
 	r = ir_store_set(ir.import_name, ir_buf, ir.xfer_total);
+	sws_printf("is %d\n", r);
 	ir_store_changed();
-	if(r == IR_STORE_OK)
+	if(r == IR_STORE_OK) {
+		light_blink_start(1, 30, 30);	// a short blip for each imported code
 		ir_result(IR_STA_IMPORTED, ir.xfer_total, ir.import_name);
+	}
 	else
 		ir_result(r == IR_STORE_FULL ? IR_STA_STORE_FULL : IR_STA_FLASH_ERROR, ir.xfer_total, ir.import_name);
 }

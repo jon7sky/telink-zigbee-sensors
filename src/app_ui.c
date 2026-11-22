@@ -111,12 +111,23 @@ s32 zclLightTimerCb(void *arg)
 		interval = g_sensorAppCtx.ledOnTime;
 	}else{
 		light_off();
-		interval = g_sensorAppCtx.ledOffTime;
+		// the off time after the last flash of a group can be longer
+		interval = (g_sensorAppCtx.times == 1 && g_sensorAppCtx.ledPauseTime)
+				? g_sensorAppCtx.ledPauseTime : g_sensorAppCtx.ledOffTime;
 	}
 #ifdef USE_EPD
 	interval <<= 2;
 #endif
 	return interval;
+}
+
+/* 'times' flashes, then 'pauseTime' off before the group ends */
+void light_blink_group(u8 times, u16 ledOnTime, u16 ledOffTime, u16 pauseTime)
+{
+	if(g_sensorAppCtx.timerLedEvt)
+		return;
+	light_blink_start(times, ledOnTime, ledOffTime);
+	g_sensorAppCtx.ledPauseTime = pauseTime;
 }
 
 void light_blink_start(u8 times, u16 ledOnTime, u16 ledOffTime)
@@ -136,6 +147,7 @@ void light_blink_start(u8 times, u16 ledOnTime, u16 ledOffTime)
 		}
 		g_sensorAppCtx.ledOnTime = ledOnTime;
 		g_sensorAppCtx.ledOffTime = ledOffTime;
+		g_sensorAppCtx.ledPauseTime = 0;
 #ifdef USE_EPD
 		interval <<= 2;
 #endif

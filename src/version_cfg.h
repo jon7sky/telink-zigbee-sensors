@@ -149,6 +149,13 @@
 #define APP_RELEASE				0x01	//BCD app release "0.1"
 #define APP_BUILD				0x40	//BCD app build "3.9"
 #endif
+/* This fork's firmware version, x.y.z, reported as the Basic cluster's software
+ * build ID (attribute 0x4000; the Hubitat drivers show it as firmwareVersion, and
+ * the build date from the date code, 0x0006, as firmwareDate). Raise it with every
+ * release. Do not use APP_RELEASE / APP_BUILD for this: they are part of the NV
+ * format ID (app_cfg.h), and changing them wipes the saved network on update. */
+#define FW_VERSION				"1.0.0"
+
 #define STACK_RELEASE			0x30	//BCD stack release 3.0
 #define STACK_BUILD				0x01	//BCD stack build 01
 

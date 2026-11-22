@@ -82,9 +82,19 @@ ota_preamble_t sensorDevice_otaInfo = {
 #endif
 
 
+#if USE_PRINTF
+/* Start device / rejoin confirm: logged, then handed to BDB */
+static void app_zdoStartDevCnf(zdo_start_device_confirm_t *p) {
+	sws_printf("sdc st %02x ch %d pan %04x a %04x\n", p->status, p->channel_num, p->pan_id, p->short_addr);
+	bdb_zdoStartDevCnf(p);
+}
+#else
+#define app_zdoStartDevCnf bdb_zdoStartDevCnf
+#endif
+
 //Must declare the application call back function which used by ZDO layer
 const zdo_appIndCb_t appCbLst = {
-	bdb_zdoStartDevCnf,//start device cnf cb
+	app_zdoStartDevCnf,//start device cnf cb
 	NULL,//reset cnf cb
 	NULL,//device announce indication cb
 	sensorDevice_leaveIndHandler,//leave ind cb
@@ -153,8 +163,29 @@ void populate_date_code(void) {
 	g_zcl_basicAttrs.dateCode[6] = '0' + month % 10;
 	g_zcl_basicAttrs.dateCode[7] = __DATE__[4] >= '0' ? (__DATE__[4]) : '0';
 	g_zcl_basicAttrs.dateCode[8] = __DATE__[5];
+	// then the build time: yyyymmdd-hhmmss (the builder's local time)
+	g_zcl_basicAttrs.dateCode[9] = '-';
+	g_zcl_basicAttrs.dateCode[10] = __TIME__[0];
+	g_zcl_basicAttrs.dateCode[11] = __TIME__[1];
+	g_zcl_basicAttrs.dateCode[12] = __TIME__[3];
+	g_zcl_basicAttrs.dateCode[13] = __TIME__[4];
+	g_zcl_basicAttrs.dateCode[14] = __TIME__[6];
+	g_zcl_basicAttrs.dateCode[15] = __TIME__[7];
+	g_zcl_basicAttrs.dateCode[0] = 15;	// ZCL string length
 }
 
+
+/* Software build ID = FW_VERSION (a ZCL string: length byte, then the text) */
+void populate_sw_build(void) {
+#ifdef FW_VERSION
+	static const char ver[] = FW_VERSION;
+	u8 n = sizeof(ver) - 1;
+	if(n > ZCL_BASIC_MAX_LENGTH - 1)
+		n = ZCL_BASIC_MAX_LENGTH - 1;
+	g_zcl_basicAttrs.swBuildId[0] = n;
+	memcpy(&g_zcl_basicAttrs.swBuildId[1], ver, n);
+#endif
+}
 
 void populate_hw_version(void) {
 #if BOARD == BOARD_LYWSD03MMC
@@ -344,6 +375,7 @@ s32 sensors_task(void *arg) {
 		if(tt - g_sensorAppCtx.readSensorTime >= g_sensorAppCtx.measureInterval) {
 			g_sensorAppCtx.readSensorTime = tt;
 			read_sensor_and_show();
+			sws_printf("hb %d %04x t%d\n", zb_isDeviceJoinedNwk(), zb_getParentShortAddr(), ev_timer_enough());
 #if (USE_SENSOR_LX == 1) || ((USE_SENSOR_LX == 2) && !USE_SENSOR_TH)
 			g_sensorAppCtx.reportFlg = FLG_CHECK_REPORT; // check report table
 #endif
@@ -385,11 +417,21 @@ static u16 pairing_blinks; // fast LED flashes since the device was last joined
 static void pairing_blink(void) {
 	if(zb_isDeviceJoinedNwk() || g_sensorAppCtx.timerLedEvt)
 		return;
-	if(pairing_blinks < PAIRING_FAST_BLINKS) {
-		pairing_blinks++;
-		light_blink_start(1, 100, 400);
-	} else
-		light_blink_start(1, 50, 10000);
+	if(zb_isDeviceFactoryNew()) {
+		// no network yet, looking for one to join: single flashes
+		if(pairing_blinks < PAIRING_FAST_BLINKS) {
+			pairing_blinks++;
+			light_blink_start(1, 100, 400);		// twice a second
+		} else
+			light_blink_start(1, 50, 10000);	// every 10 s
+	} else {
+		// lost its network (or restarted), rejoining it: double flashes
+		if(pairing_blinks < PAIRING_FAST_BLINKS) {
+			pairing_blinks += 4;	// 2 s per group: the same 3 minutes
+			light_blink_group(2, 80, 170, 1670);	// every 2 s
+		} else
+			light_blink_group(2, 50, 170, 10000);	// every 10 s
+	}
 }
 #endif
 
@@ -525,6 +567,14 @@ void sensorDeviceSysException(void)
 	// zb_resetDevice();
 	drv_pm_longSleep(PM_SLEEP_MODE_DEEPSLEEP, PM_WAKEUP_SRC_TIMER, 20*1000);
 }
+#else
+/* Without a handler the SDK returns from the exception and the device carries on
+ * with whatever failed (a timer that was never started, a lost buffer) and can
+ * sit silent until the batteries come out. Start again instead. */
+void sensorDeviceSysException(void)
+{
+	drv_pm_longSleep(PM_SLEEP_MODE_DEEPSLEEP, PM_WAKEUP_SRC_TIMER, 1000);
+}
 #endif
 
 #if !USE_BLE
@@ -561,7 +611,7 @@ void user_app_init(void)
 	sws_puts("Init..\n");
 
 	/* Populate properties with compiled-in values */
-	// populate_sw_build();
+	populate_sw_build();
 	populate_date_code();
 
 #if USE_BLE
@@ -576,6 +626,12 @@ void user_app_init(void)
 #if QUICK_POLL_DISABLE
 	AUTO_QUICK_DATA_POLL_ENABLE = FALSE; // look zb_config.c
 #endif
+	/* The stack takes no parent heard below this LQI, when joining or rejoining.
+	 * The SDK default, 0x45, is high: a sensor that heard its coordinator at
+	 * LQI 63-66 was refused every rejoin ("not permitted") and stayed offline
+	 * after any restart. Among the parents heard, the one with the best LQI is
+	 * still chosen. */
+	NWK_NEIGHBORTBL_ADD_LQITHRESHOLD = 0x20;
 	/* Initialize ZB stack */
 	zb_init();
 	/* Register stack CB */
@@ -604,10 +660,8 @@ void user_app_init(void)
 	init_lcd();
 	show_connected_symbol(false);
 #endif
-#if USE_PRINTF || DEBUG_ENABLE
-	/* Register except handler for test */
+	/* Register except handler: log (debug builds) and restart */
 	sys_exceptHandlerRegister(sensorDeviceSysException);
-#endif
 
 
 	populate_hw_version();
@@ -643,6 +697,12 @@ void user_app_init(void)
 	read_sensor_and_show();
 
     light_off();
+#ifdef PAIRING_FAST_BLINKS
+	// Started again from deep sleep: after a system exception or a low battery
+	// (a power-up or a button reset starts from MCU_STATUS_BOOT)
+	if(pm_get_mcu_status() == MCU_STATUS_DEEP_BACK)
+		light_blink_start(5, 50, 100);	// five quick flashes
+#endif
 
 	// keys init
 	keys_init();

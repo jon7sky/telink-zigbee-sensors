@@ -162,7 +162,12 @@ static s32 sensorDevice_rejoinBackoff(void *arg){
     sws_printf("rejoinBackoff()\n");
 #endif
 
-    zb_rejoinReq(app_rejoinChannelMask(), g_bdbAttrs.scanDuration);
+    {
+	u32 mask = app_rejoinChannelMask();
+	u8 r = zb_rejoinReq(mask, g_bdbAttrs.scanDuration);
+	sws_printf("rjq %d mask %x dur %d\n", r, mask, g_bdbAttrs.scanDuration);
+	(void)r;
+    }
 
     if(++rj_step == 0)
     	rj_step = 0xfc;
@@ -203,7 +208,7 @@ static s32 app_devAnnceTimerCb(void *arg) {
  * @return  None
  */
 void zb_bdbInitCb(u8 status, u8 joinedNetwork){
-	sws_printf("BDB: InitCb: %02x\n", status);
+	sws_printf("BDB: InitCb: %02x j%d ch %d\n", status, joinedNetwork, g_zbMacPib.phyChannelCur);
 	if(status == BDB_INIT_STATUS_SUCCESS){
 		/*
 		 * for non-factory-new device:

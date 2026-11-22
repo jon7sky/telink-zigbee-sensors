@@ -24,6 +24,7 @@
  *******************************************************************************************************/
 
 #include "tl_common.h"
+#include "sws_printf.h"
 
 #if FLASH_CAP_SIZE_1M
 u32 g_u32MacFlashAddr = FLASH_ADDR_OF_MAC_ADDR_1M;
@@ -977,6 +978,7 @@ nv_sts_t nv_nwkFrameCountSaveToFlash(u32 frameCount){
 	if(ret == NV_CHECK_SUM_ERROR){
 		nv_nwkFrameCountSaveToFlashHandler(1, &sect, frameCount);
 	}
+	sws_printf("fc %x %d\n", frameCount, ret);
 	return NV_SUCC;
 }
 

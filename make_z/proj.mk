@@ -17,7 +17,6 @@ $(OUT_PATH)/proj/os/ev.o \
 $(OUT_PATH)/proj/os/ev_buffer.o \
 $(OUT_PATH)/proj/os/ev_poll.o \
 $(OUT_PATH)/proj/os/ev_queue.o \
-$(OUT_PATH)/proj/os/ev_timer.o \
 
 
 #$(OUT_PATH)/proj/os/ev_rtc.o 
