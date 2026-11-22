@@ -86,6 +86,7 @@ frame. A name is `[length][bytes]`; numbers are little-endian.
 | `0x07` export | hub to device | `[tag][offset, uint16][count, uint16][name]`: send count timings (0 = to the end) from offset |
 | `0x08` import begin | hub to device | `[timings, uint16][name]`: a code of that length is coming |
 | `0x09` import data | hub to device | `[offset, uint16][timings, uint16 each]`: up to 24 timings of it |
+| `0x0A` restart | hub to device | none: restart the device (firmware 1.0.1 or later), for remote recovery |
 | `0x00` code info | device to hub | `[timings, uint16][name]`; timings 0 with an empty name ends the list |
 | `0x01` result | device to hub | `[status][timings, uint16][name]`, after every operation |
 | `0x02` code data | device to hub | `[tag][total, uint16][offset, uint16][timings, uint16 each]`, 24 per message |

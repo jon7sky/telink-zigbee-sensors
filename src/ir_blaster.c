@@ -62,7 +62,8 @@ enum {
 	IR_CMD_CANCEL,
 	IR_CMD_EXPORT,
 	IR_CMD_IMPORT_BEGIN,
-	IR_CMD_IMPORT_ACK		// import data already copied by the handler: answer it
+	IR_CMD_IMPORT_ACK,		// import data already copied by the handler: answer it
+	IR_CMD_RESTART			// restart the device, once the default response is sent
 };
 
 #define IR_CAP_OVERFLOW			1
@@ -594,6 +595,7 @@ static status_t ir_zclCmdHandler(zclIncoming_t *pInMsg) {
 	case IR_ZCL_CMD_CANCEL:		cmd = IR_CMD_CANCEL;	break;
 	case IR_ZCL_CMD_EXPORT:		cmd = IR_CMD_EXPORT;	break;
 	case IR_ZCL_CMD_IMPORT_BEGIN: cmd = IR_CMD_IMPORT_BEGIN; break;
+	case IR_ZCL_CMD_RESTART:	cmd = IR_CMD_RESTART;	break;
 	case IR_ZCL_CMD_IMPORT_DATA:
 		st = ir_import_data(p, n);
 		if(st != ZCL_STA_SUCCESS)
@@ -639,6 +641,11 @@ static status_t ir_zclCmdHandler(zclIncoming_t *pInMsg) {
 static void ir_cmd_exec(void) {
 	u8 cmd = ir.cmd;
 	ir.cmd = IR_CMD_NONE;
+	if(cmd == IR_CMD_RESTART) {
+		// remote recovery: the stack has sent the default response by now
+		SYSTEM_RESET();
+		return;
+	}
 	if(cmd == IR_CMD_CANCEL) {
 		if(ir.state != IR_ST_IDLE)
 			ir_learn_end(IR_STA_CANCELLED, 0);

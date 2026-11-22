@@ -32,6 +32,7 @@
 #define IR_ZCL_CMD_IMPORT_BEGIN				0x08 // [timings u16][name]: a code is coming
 #define IR_ZCL_CMD_IMPORT_DATA				0x09 // [offset u16][timings u16 x n]: part of it;
 												 // stored once the last one is in
+#define IR_ZCL_CMD_RESTART					0x0A // -: restart the device (remote recovery)
 /* Server to client */
 #define IR_ZCL_CMD_CODE_INFO				0x00 // [timings u16][name], 0 + empty name = end of list
 #define IR_ZCL_CMD_RESULT					0x01 // [status][timings u16][name], after every operation

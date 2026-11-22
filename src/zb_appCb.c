@@ -153,6 +153,15 @@ static s32 sensorDevice_rejoinBackoff(void *arg){
     	g_sensorAppCtx.timerRejoinBackoffEvt = NULL;
         return -1;
     }
+    /* Connected: nothing to rejoin. A rejoin that succeeds while this timer runs
+     * may fail to cancel it (a timer cannot be cancelled while its callback runs),
+     * and the leftover timer then forced a rejoin every few minutes for hours. */
+    if (zb_isDeviceJoinedNwk() && !g_sensorAppCtx.linkDown) {
+    	sws_printf("rejoinBackoff: connected, stop\n");
+    	g_sensorAppCtx.timerRejoinBackoffEvt = NULL;
+    	rj_step = 0;
+        return -1;
+    }
 
 #if !USE_BLE
     sws_printf("rejoinBackoff(%d,%d)\n", rj_secMode, rj_step);
@@ -611,6 +620,7 @@ void sensorDevice_nwkStatusIndHandler(zdo_nwk_status_ind_t *pNwkStatusInd)
         }
     } else if (pNwkStatusInd->status == NWK_COMMAND_STATUS_BAD_KEY_SEQUENCE_NUMBER) {
         rj_secMode = REJOIN_INSECURITY;
+        g_sensorAppCtx.linkDown = 1;	// so the rejoin timer does not stop at once
         app_rejoinSchedule(1000);
     }
 }

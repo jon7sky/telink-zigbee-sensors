@@ -154,7 +154,7 @@
  * the build date from the date code, 0x0006, as firmwareDate). Raise it with every
  * release. Do not use APP_RELEASE / APP_BUILD for this: they are part of the NV
  * format ID (app_cfg.h), and changing them wipes the saved network on update. */
-#define FW_VERSION				"1.0.0"
+#define FW_VERSION				"1.0.1"
 
 #define STACK_RELEASE			0x30	//BCD stack release 3.0
 #define STACK_BUILD				0x01	//BCD stack build 01
