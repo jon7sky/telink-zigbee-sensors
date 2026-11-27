@@ -10,7 +10,7 @@ Based on an example from  [Telink's Zigbee SDK](http://wiki.telink-semi.cn/wiki/
 
 * Added in this fork: [HOBEIAN ZG-IR01 battery IR blaster](docs/zg-ir01.md), [Tuya TS0210 as a garage door tilt sensor](docs/ts0210.md)
 
-* [A page for each device](docs/README.md)
+* [A page for each device with firmware from this fork](docs/README.md)
 
 Additional alternative firmware options for some devices with TLSR825x can be found at [github.com/slacky1965](https://github.com/slacky1965?tab=repositories), [doctor64/tuyaZigbee](https://github.com/doctor64/tuyaZigbee)
 

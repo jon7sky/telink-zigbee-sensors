@@ -3,7 +3,7 @@
 One or two sentences: what the device is, what it is sold as, and what this
 firmware does with it.
 
-![Front of the device](images/<device>/front.jpg)
+![Front of the device](img/<device>-front.jpg)
 
 ## Summary
 
