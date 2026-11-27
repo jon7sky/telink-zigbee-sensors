@@ -249,6 +249,9 @@ void task_keys(void) {
 		if(!g_sensorAppCtx.keyPressed) {
 			// event button on
 			light_on();
+#if USE_TILT_SENSOR
+			app_pairWindowStart();
+#endif
 #if USE_DISPLAY && defined(ZCL_THERMOSTAT_UI_CFG)
 			keyToggled = keyLastWasTap && !clock_time_exceed(keyReleaseTime, KEY_DOUBLE_TAP_MS * 1000);
 			if(keyToggled)

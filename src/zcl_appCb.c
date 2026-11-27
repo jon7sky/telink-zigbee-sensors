@@ -9,6 +9,7 @@
 #include "ir_blaster.h"
 #include "ac_thermostat.h"
 #include "reporting.h"
+#include "sensor_tilt.h"
 #ifdef ZCL_ON_OFF
 #include "app_onoff.h"
 #endif
@@ -171,6 +172,14 @@ void sensorDevice_zclWriteReqCmd(u16 clusterId, zclWriteCmd_t *pWriteReqCmd)
 	for(int i = 0; i < numAttr; i++) {
 		sws_printf("zclWriteReq: %04x:%04x %02x..\n", clusterId, attr[i].attrID, attr[i].attrData[0]);
 	}
+#endif
+#if USE_TILT_SENSOR
+	if(clusterId == ZCL_CLUSTER_SS_IAS_ZONE) {
+		for(int i = 0; i < numAttr; i++) {
+			if(attr[i].attrID == ZCL_ATTRID_IAS_CIE_ADDR)
+				tilt_cie_written();
+		}
+	} else
 #endif
 #ifdef ZCL_POLL_CTRL
 	 if(clusterId == ZCL_CLUSTER_GEN_POLL_CONTROL){
@@ -544,6 +553,9 @@ status_t sensorDevice_powerCfgCb(zclIncomingAddrInfo_t *pAddrInfo, u8 cmdId, voi
  */
 static void sensorDevice_zclIasZoneEnrollRspCmdHandler(zoneEnrollRsp_t *pZoneEnrollRsp)
 {
+#if USE_TILT_SENSOR
+	tilt_enroll_rsp(pZoneEnrollRsp->code, pZoneEnrollRsp->zoneId);
+#endif
 
 }
 

@@ -159,6 +159,8 @@
 #include "board_kctw1z.h"
 #elif (BOARD == BOARD_ZG_IR01 || BOARD == BOARD_ZG_IR01T || BOARD == BOARD_ZG_IR01TB || BOARD == BOARD_ZG_IR01TL)
 #include "board_zg_ir01.h"
+#elif BOARD == BOARD_TS0210
+#include "board_ts0210.h"
 #else
 #error "Define BOARD!"
 #endif
@@ -169,6 +171,10 @@
 
 #ifndef USE_TRIGGER
 #define USE_TRIGGER				0 // develop
+#endif
+
+#ifndef USE_TILT_SENSOR
+#define USE_TILT_SENSOR			0 // garage door tilt contact sensor, see sensor_tilt.c
 #endif
 
 #ifndef USE_IR_BLASTER
@@ -306,6 +312,9 @@ typedef enum{
 #define ZCL_LIGHT_COLOR_CONTROL_SUPPORT	0 // =0 (!)
 #define ZCL_POWER_CFG_SUPPORT						1
 //#define ZCL_IAS_ZONE_SUPPORT						1
+#if USE_TILT_SENSOR
+#define ZCL_IAS_ZONE_SUPPORT						1
+#endif
 #if (DEV_SERVICES & SERVICE_THS)
 #define ZCL_TEMPERATURE_MEASUREMENT_SUPPORT			1
 #define ZCL_RELATIVE_HUMIDITY_SUPPORT   			1

@@ -114,6 +114,7 @@
 #define BOARD_ZG_IR01T				201 // ZigBee only, ZG-IR01 hardware as a line-powered AC thermostat (follows the remote)
 #define BOARD_ZG_IR01TB				202 // ZigBee only, ZG-IR01 hardware as a battery AC thermostat (sends to the unit)
 #define BOARD_ZG_IR01TL				203 // ZigBee only, ZG-IR01 IR blaster firmware, joins as a thermostat built from learned codes
+#define BOARD_TS0210				204 // ZigBee only, Tuya TS0210 vibration sensor (SC7A20) as a garage door tilt contact sensor
 
 /* Board define */
 #ifndef BOARD

@@ -268,7 +268,22 @@ extern const af_simple_descriptor_t sensorDevice_simpleDesc2;
 extern zcl_MoistureAttr_t g_zcl_MoistureAttrs;
 #endif
 
-// extern zcl_iasZoneAttr_t g_zcl_iasZoneAttrs;
+#if USE_TILT_SENSOR
+extern u8 app_pairing;
+void app_pairWindowStart(void);
+#endif
+
+#ifdef ZCL_IAS_ZONE
+/* IAS Zone attributes (the SDK has no type for them) */
+typedef struct {
+	u8	zoneState;
+	u16	zoneType;
+	u16	zoneStatus;
+	u8	iasCieAddr[8];
+	u8	zoneId;
+} zcl_iasZoneAttr_t;
+extern zcl_iasZoneAttr_t g_zcl_iasZoneAttrs;
+#endif
 extern zcl_pollCtrlAttr_t g_zcl_pollCtrlAttrs;
 
 #define zcl_iasZoneAttrGet()	&g_zcl_iasZoneAttrs

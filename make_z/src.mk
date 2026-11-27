@@ -38,6 +38,7 @@ $(OUT_PATH)$(SRC_DIR)/battery.o \
 $(OUT_PATH)$(SRC_DIR)/sensor_th.o \
 $(OUT_PATH)$(SRC_DIR)/sensor_rh.o \
 $(OUT_PATH)$(SRC_DIR)/sensor_pir.o \
+$(OUT_PATH)$(SRC_DIR)/sensor_tilt.o \
 $(OUT_PATH)$(SRC_DIR)/zlx2lx.o \
 $(OUT_PATH)$(SRC_DIR)/sensor_lx.o \
 $(OUT_PATH)$(SRC_DIR)/sensor_xbr818.o \

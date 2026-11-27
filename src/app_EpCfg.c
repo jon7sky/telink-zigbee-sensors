@@ -74,6 +74,15 @@
  */
 const u16 sensorDevice_inClusterList[] =
 {
+#if USE_TILT_SENSOR
+	// the same list, in the same order, as the Third Reality garage door tilt
+	// sensor it reports itself as, so Hubitat's fingerprint for it matches:
+	// 0xFF01 is Third Reality's own cluster (not served here), no Identify
+	ZCL_CLUSTER_GEN_BASIC,
+	0xFF01,
+	ZCL_CLUSTER_GEN_POWER_CFG,
+	ZCL_CLUSTER_SS_IAS_ZONE,
+#else
 	ZCL_CLUSTER_GEN_BASIC,
 #ifdef ZCL_POWER_CFG
 	ZCL_CLUSTER_GEN_POWER_CFG,
@@ -86,7 +95,7 @@ const u16 sensorDevice_inClusterList[] =
 	ZCL_CLUSTER_GEN_ON_OFF,
 #endif
 #endif
-#ifdef ZCL_POLL_CTRL
+#if defined(ZCL_POLL_CTRL) && !USE_TILT_SENSOR	// not listed: Hubitat then took the tilt sensor for a panic button
 	ZCL_CLUSTER_GEN_POLL_CONTROL,
 #endif
 #ifdef ZCL_DIHUMIDIFICATION_CONTROL
@@ -120,6 +129,7 @@ const u16 sensorDevice_inClusterList[] =
 	ZCL_CLUSTER_HAVC_THERMOSTAT,
 	ZCL_CLUSTER_AC,
 #endif
+#endif // USE_TILT_SENSOR
 };
 
 #if (DEV_SERVICES & SERVICE_PLM)
@@ -162,6 +172,8 @@ const af_simple_descriptor_t sensorDevice_simpleDesc =
 	HA_PROFILE_ID,                      	/* Application profile identifier */
 #if USE_AC_THERMOSTAT
 	HA_DEV_THERMOSTAT,              		/* Application device identifier */
+#elif USE_TILT_SENSOR
+	HA_DEV_IAS_ZONE,              			/* Application device identifier */
 #else
 	HA_DEV_TEMPERATURE_SENSOR,              /* Application device identifier */
 #endif
