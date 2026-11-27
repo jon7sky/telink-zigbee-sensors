@@ -411,17 +411,6 @@ s32 sensors_timer_cb(void *arg) {
 /**********************************************************************
  * FUNCTIONS
  */
-#if USE_TILT_SENSOR
-u8 app_pairing;	// joining as a new device, not rejoining
-#define PAIR_WINDOW_MS	(3*60*1000)	// blink while pairing for this long
-static u8 pair_window;
-static u32 pair_window_start;
-/* Power-up or button press: show the pairing blink for a while */
-void app_pairWindowStart(void) {
-	pair_window = 1;
-	pair_window_start = clock_time();
-}
-#endif
 #ifdef PAIRING_FAST_BLINKS
 static u16 pairing_blinks; // fast LED flashes since the device was last joined
 
@@ -516,17 +505,6 @@ void app_task(void)
 #else // !USE_DISPLAY
 #ifdef PAIRING_FAST_BLINKS
 			pairing_blink();	// flash twice a second for a while, then save the battery
-#elif USE_TILT_SENSOR
-			// blink only in the pairing window after a power-up or a button
-			// press, never because a movement woke it, and not while it looks
-			// for a hub it already knew
-			if(zb_isDeviceFactoryNew()) {
-				app_pairing = 1;
-				if(pair_window && clock_time_exceed(pair_window_start, PAIR_WINDOW_MS * 1000))
-					pair_window = 0;
-				if(pair_window && !g_sensorAppCtx.timerLedEvt)
-					light_blink_start(1, 50, 2000);
-			}
 #else
 			if(!g_sensorAppCtx.timerLedEvt)
 				light_blink_start(1, 50, 10000);
@@ -732,9 +710,6 @@ void user_app_init(void)
 		light_blink_start(5, 50, 100);	// five quick flashes
 #endif
 
-#if USE_TILT_SENSOR
-	app_pairWindowStart();
-#endif
 	// keys init
 	keys_init();
 

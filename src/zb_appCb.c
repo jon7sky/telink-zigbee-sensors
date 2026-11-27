@@ -411,15 +411,7 @@ void zb_bdbCommissioningCb(u8 status, void *arg){
 			rj_step = 0;
 			app_saveNwkChannel();
 
-#if USE_TILT_SENSOR
-			// joined as a new device: blink; a rejoin stays dark
-			if(app_pairing) {
-				app_pairing = 0;
-				light_blink_start(10, 500, 500);
-			}
-#else
 			light_blink_start(10, 500, 500);
-#endif
 			//zb_setPollRate(POLL_RATE * 3);
 #if USE_UPDATE_POLLRATE
 			up_PollRate(32768); // 32 sec

@@ -74,9 +74,7 @@ GPIO_PD7 - SCL
 #define PD2_INPUT_ENABLE	1
 #define PD2_DATA_OUT		LED_OFF
 #define PULL_WAKEUP_SRC_PD2	PM_PIN_PULLUP_10K	// held off in deep sleep
-// stay awake while it is lit: sleeping lets go of the pin, leaving only the
-// weak pull-down, so a blink comes out dim or not at all
-#define LED_KEEP_AWAKE		1
+// LED blinks and keep-awake: the common ones, see app_cfg.h
 // PB4: no LED found on it; left as an input
 #define PB4_FUNC	  		AS_GPIO
 #define PB4_OUTPUT_ENABLE	0

@@ -123,6 +123,9 @@ During a learn the LED blinks and the device stays awake.
 
 ## LED
 
+The first four are the patterns every board in this fork shares (see the
+[main README](../README.md#indication-on-the-led)); the rest are the blaster's own.
+
 | Pattern | Meaning |
 |---|---|
 | One flash twice a second (3 min), then one every 10 s | No network yet: looking for one to join. Open pairing on the hub. |

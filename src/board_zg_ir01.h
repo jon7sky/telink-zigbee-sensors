@@ -109,11 +109,7 @@ The IR pins are parked in a safe state here and driven by ir_blaster.c.
 #define PC0_DATA_OUT		LED_OFF
 // Deep sleep lets go of the pin: hold the LED off, or it glows dimly
 #define PULL_WAKEUP_SRC_PC0	PM_PIN_PULLUP_10K
-// Don't sleep while the LED is lit (it would go dim or out mid-flash)
-#define LED_KEEP_AWAKE		1
-// Not joined: flash twice a second for 3 minutes, then once every 10 s,
-// also while a join attempt is scanning
-#define PAIRING_FAST_BLINKS	360
+// LED blinks and keep-awake: the common ones, see app_cfg.h
 
 // I2C Sensor
 #define	USE_I2C_DRV			I2C_DRV_SOFT // PB5/PB6 is not a hardware I2C pin group

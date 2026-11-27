@@ -13,6 +13,7 @@ button actions, settings and OTA.
 | [HOBEIAN ZG-IR01 thermostat](zg-ir01t.md) | `HOBEIAN` / `ZG-IR01T-z` | The same hardware, line powered, as an AC thermostat that follows the unit's remote | `ZGIR01T` |
 | [HOBEIAN ZG-IR01 thermostat, battery](zg-ir01tb.md) | `HOBEIAN` / `ZG-IR01TB-z` | The same hardware on batteries, as an AC thermostat that sends the hub's settings to the unit | `ZGIR01TB` |
 | [HOBEIAN ZG-IR01 learned-code thermostat](zg-ir01.md#learned-code-thermostat-zgir01tl) | `HOBEIAN` / `ZG-IR01TL-z` | The IR blaster firmware under its own model, so Hubitat picks the learned-code thermostat driver | `ZGIR01TL` |
+| [Tuya TS0210 garage door tilt sensor](ts0210.md) | `Third Reality, Inc` / `3RDTS01056Z` | The TS0210 vibration sensor as a contact sensor that reads the door's angle | `TS0210T` |
 
 ## From upstream (pvvx/ZigbeeTLc)
 

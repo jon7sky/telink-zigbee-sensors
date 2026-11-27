@@ -8,7 +8,7 @@ Based on an example from  [Telink's Zigbee SDK](http://wiki.telink-semi.cn/wiki/
 
 * [Full list of supported devices](https://github.com/pvvx/pvvx.github.io/blob/master/README.md)
 
-* Added in this fork: [HOBEIAN ZG-IR01 battery IR blaster](docs/zg-ir01.md)
+* Added in this fork: [HOBEIAN ZG-IR01 battery IR blaster](docs/zg-ir01.md), [Tuya TS0210 as a garage door tilt sensor](docs/ts0210.md)
 
 * [A page for each device](docs/README.md)
 
@@ -96,6 +96,22 @@ Sample: "1141-020a-01233001-Z03MMC.zigbee"
 * Zigbee OTA for 128 KB firmware takes 677 seconds with an average consumption of about 1 mA.
 
 * [ZigbeeTLc Index Configurator for Zigbee OTA](https://pvvx.github.io/ATC_MiThermometer/ZigbeeTlcIdxOTA.html)
+
+## Indication on the LED
+
+In this fork, every device with an LED and no screen uses the same patterns
+(set once in `src/app_cfg.h`, so new boards get them too):
+
+| Pattern | Meaning |
+|---|---|
+| One flash twice a second (3 min), then one every 10 s | No network yet: looking for one to join. Open pairing on the hub. |
+| Two flashes every 2 s (3 min), then two every 10 s | Lost its network or restarted: rejoining it. A short press of the button tries at once. |
+| Ten slow blinks, once a second | Joined or rejoined. |
+| Five quick flashes at start | Restarted from deep sleep: after a firmware error or a low battery. |
+| On while the button is held | |
+
+The device stays awake while the LED is lit, so a flash is never cut short or
+dimmed by sleep. Device pages list any patterns of their own.
 
 ## Indication on LCD screen
 

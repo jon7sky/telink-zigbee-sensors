@@ -173,6 +173,21 @@
 #define USE_TRIGGER				0 // develop
 #endif
 
+/* LED, the same on every board that has one and no display:
+ * - not joined: a flash twice a second for 3 minutes, then once every 10 s,
+ *   also while a join attempt is scanning; double flashes while rejoining
+ *   a known network (pairing_blink() in app_main.c)
+ * - joined: 10 slow flashes
+ * - no sleep while it is lit, or it would go dim or out mid-flash */
+#if defined(GPIO_LED) && !USE_DISPLAY
+#ifndef PAIRING_FAST_BLINKS
+#define PAIRING_FAST_BLINKS		360
+#endif
+#ifndef LED_KEEP_AWAKE
+#define LED_KEEP_AWAKE			1
+#endif
+#endif
+
 #ifndef USE_TILT_SENSOR
 #define USE_TILT_SENSOR			0 // garage door tilt contact sensor, see sensor_tilt.c
 #endif
