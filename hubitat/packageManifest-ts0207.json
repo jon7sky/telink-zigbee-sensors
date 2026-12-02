@@ -1,0 +1,20 @@
+{
+  "packageName": "TS0207 Leak + Temperature (custom firmware)",
+  "author": "John Sevinsky",
+  "version": "0.2.0",
+  "minimumHEVersion": "2.3.0",
+  "dateReleased": "2026-12-01",
+  "documentationLink": "https://github.com/jon7sky/telink-zigbee-sensors/blob/master/hubitat/ts0207-leak-temperature.groovy",
+  "licenseFile": "https://raw.githubusercontent.com/jon7sky/telink-zigbee-sensors/master/LICENSE",
+  "releaseNotes": "0.2.0 - First release. For a Tuya TS0207 water leak sensor reflashed with the TS0207T firmware (Tuya / TS0207T-z): leak alerts, the chip's own temperature, battery; report interval and change, temperature offset, and a two-point (warm/cold) temperature calibration kept on the sensor.",
+  "drivers": [
+    {
+      "id": "c0dc767c-791c-4da8-abda-72bbfd2646b9",
+      "name": "TS0207 Leak + Temperature (custom firmware)",
+      "namespace": "jon7sky",
+      "location": "https://raw.githubusercontent.com/jon7sky/telink-zigbee-sensors/master/hubitat/ts0207-leak-temperature.groovy",
+      "required": true,
+      "version": "0.2.0"
+    }
+  ]
+}
