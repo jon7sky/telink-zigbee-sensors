@@ -140,7 +140,11 @@ typedef struct {
 	u8 display_off;
 #endif
 	u8 measureInterval;
+#if USE_LEAK_SENSOR
+	u16 temp_gain;		// chip temperature scale, 1/10000 (10000 = as built)
+#endif
 }zcl_thermostatUICfgAttr_t;
+#define TEMP_GAIN_ONE	10000
 
 #ifdef ZCL_DIHUMIDIFICATION_CONTROL
 /**

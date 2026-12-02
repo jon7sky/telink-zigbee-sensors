@@ -22,6 +22,7 @@
 #include "ac_thermostat.h"
 #include "reporting.h"
 #include "sensor_tilt.h"
+#include "sensor_leak.h"
 
 #ifdef ZCL_OTA
 extern ota_ctx_t g_otaCtx;
@@ -432,6 +433,9 @@ void zb_bdbCommissioningCb(u8 status, void *arg){
 			app_set_thb_report();
 #if USE_TILT_SENSOR
 			tilt_report_now();
+#endif
+#if USE_LEAK_SENSOR
+			leak_report_now();
 #endif
 #if !USE_BLE
 			if(timerDevAnnceEvt)

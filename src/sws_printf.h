@@ -61,8 +61,12 @@ void sws_buffer_flush(void);
 
 /* Two 4K sectors between the end of the largest OTA image (0x40000 + 208K)
    and the MAC sector at 0x76000; nothing else uses them on 512K flash. */
+#ifndef FLOG_ADDR	// a test build can move it (e.g. into an empty OTA area)
 #define FLOG_ADDR		0x74000
+#endif
+#ifndef FLOG_SECTORS
 #define FLOG_SECTORS	2
+#endif
 #define FLOG_LINE_MAX	100
 
 extern unsigned int flog_uptime;

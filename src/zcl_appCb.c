@@ -10,6 +10,7 @@
 #include "ac_thermostat.h"
 #include "reporting.h"
 #include "sensor_tilt.h"
+#include "sensor_leak.h"
 #ifdef ZCL_ON_OFF
 #include "app_onoff.h"
 #endif
@@ -173,11 +174,16 @@ void sensorDevice_zclWriteReqCmd(u16 clusterId, zclWriteCmd_t *pWriteReqCmd)
 		sws_printf("zclWriteReq: %04x:%04x %02x..\n", clusterId, attr[i].attrID, attr[i].attrData[0]);
 	}
 #endif
-#if USE_TILT_SENSOR
+#if USE_TILT_SENSOR || USE_LEAK_SENSOR
 	if(clusterId == ZCL_CLUSTER_SS_IAS_ZONE) {
 		for(int i = 0; i < numAttr; i++) {
-			if(attr[i].attrID == ZCL_ATTRID_IAS_CIE_ADDR)
+			if(attr[i].attrID == ZCL_ATTRID_IAS_CIE_ADDR) {
+#if USE_TILT_SENSOR
 				tilt_cie_written();
+#else
+				leak_cie_written();
+#endif
+			}
 		}
 	} else
 #endif
@@ -555,6 +561,8 @@ static void sensorDevice_zclIasZoneEnrollRspCmdHandler(zoneEnrollRsp_t *pZoneEnr
 {
 #if USE_TILT_SENSOR
 	tilt_enroll_rsp(pZoneEnrollRsp->code, pZoneEnrollRsp->zoneId);
+#elif USE_LEAK_SENSOR
+	leak_enroll_rsp(pZoneEnrollRsp->code, pZoneEnrollRsp->zoneId);
 #endif
 
 }

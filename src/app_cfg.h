@@ -161,6 +161,8 @@
 #include "board_zg_ir01.h"
 #elif BOARD == BOARD_TS0210
 #include "board_ts0210.h"
+#elif BOARD == BOARD_TS0207
+#include "board_ts0207.h"
 #else
 #error "Define BOARD!"
 #endif
@@ -190,6 +192,10 @@
 
 #ifndef USE_TILT_SENSOR
 #define USE_TILT_SENSOR			0 // garage door tilt contact sensor, see sensor_tilt.c
+#endif
+
+#ifndef USE_LEAK_SENSOR
+#define USE_LEAK_SENSOR			0 // water leak probe as an IAS Zone, see sensor_leak.c
 #endif
 
 #ifndef USE_IR_BLASTER
@@ -327,12 +333,14 @@ typedef enum{
 #define ZCL_LIGHT_COLOR_CONTROL_SUPPORT	0 // =0 (!)
 #define ZCL_POWER_CFG_SUPPORT						1
 //#define ZCL_IAS_ZONE_SUPPORT						1
-#if USE_TILT_SENSOR
+#if USE_TILT_SENSOR || USE_LEAK_SENSOR
 #define ZCL_IAS_ZONE_SUPPORT						1
 #endif
 #if (DEV_SERVICES & SERVICE_THS)
 #define ZCL_TEMPERATURE_MEASUREMENT_SUPPORT			1
+#if !NO_HUMIDITY_CLUSTER
 #define ZCL_RELATIVE_HUMIDITY_SUPPORT   			1
+#endif
 #define ZCL_THERMOSTAT_UI_CFG_SUPPORT				1
 #endif
 #if (DEV_SERVICES & SERVICE_ILLUMI)

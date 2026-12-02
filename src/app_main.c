@@ -48,6 +48,9 @@
 #if USE_TILT_SENSOR
 #include "sensor_tilt.h"
 #endif
+#if USE_LEAK_SENSOR
+#include "sensor_leak.h"
+#endif
 #if USE_SENSOR_XBR818
 #include "sensor_xbr818.h"
 #endif
@@ -303,8 +306,32 @@ void show_th(void) {
 }
 #endif // USE_DISPLAY
 
+#if USE_SOC_TEMP_LOG && !USE_LEAK_SENSOR	// the leak sensor logs its own "st" lines
+/* Test build (needs USE_SOC_TEMP_SENSOR for the ADC setup): once a minute, log
+ * the chip's own temperature sensor next to the I2C sensor, to calibrate one
+ * against the other. Log line: "st <adc> <t> <rh> <mV>", where adc is the sum
+ * of two raw readings (8 samples), t the I2C sensor in 0.01 C, rh in 0.01 %. */
+#define SOC_TEMP_LOG_US		(60 * 1000 * 1000)
+static void soc_temp_log(void) {
+	static u32 last;
+	static u8 started;
+	if(started && !clock_time_exceed(last, SOC_TEMP_LOG_US))
+		return;
+	started = 1;
+	last = clock_time();
+	adc_channel_init(TEMPERATURE_SENSOR_P);
+	u32 adc = get_adc_mv(1);
+	adc += get_adc_mv(1);
+	analog_write(0x07, analog_read(0x07) | 0x10);	// temperature sensor off
+	sws_printf("st %d %d %d %d\n", adc, g_zcl_temperatureAttrs.measuredValue,
+		g_zcl_relHumidityAttrs.measuredValue, measured_battery.mv);
+}
+#endif
 
 void read_sensor_and_show(void) {
+#if USE_SOC_TEMP_LOG && !USE_LEAK_SENSOR
+	soc_temp_log();
+#endif
 #if (USE_SENSOR_LX == 1) || ((USE_SENSOR_LX == 2) && !USE_SENSOR_TH) || (USE_SENSOR_RND)
 #if (USE_SENSOR_RND)
 	read_sensors();
@@ -319,6 +346,8 @@ void read_sensor_and_show(void) {
 	if(sensor_ht.read_callback)
 		sensor_ht.read_callback();
 	else read_sensor();
+#elif USE_LEAK_SENSOR
+	leak_read_sensors();
 #else
 	battery_detect(0);
 #ifdef ZCL_POWER_CFG
@@ -453,6 +482,9 @@ void app_task(void)
 #endif
 #if USE_TILT_SENSOR
 	task_tilt();
+#endif
+#if USE_LEAK_SENSOR
+	task_leak();
 #endif
 	if(bdb_isIdle()) {
 		// report handler

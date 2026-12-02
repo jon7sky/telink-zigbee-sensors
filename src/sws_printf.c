@@ -138,6 +138,17 @@ static void flog_write(void) {
 	u8 h[FLOG_HDR];
 	if (!flog_wr || !flog_len)
 		return;
+#if USE_SOC_TEMP_LOG
+	// temperature test build: keep only "st ..." lines, restarts and battery
+	// warnings, so the log lasts about a day
+	if (!(flog_len >= 3 && ((flog_line[0] == 's' && flog_line[1] == 't' && flog_line[2] == ' ')
+			|| (flog_line[0] == 'I' && flog_line[1] == 'n')
+			|| (flog_line[0] == 'b' && flog_line[1] == 'a')
+			|| (flog_line[0] == 'l' && flog_line[1] == 'e')))) {	// "leak -> wet/dry"
+		flog_len = 0;
+		return;
+	}
+#endif
 	u32 sec = flog_wr & ~(FLOG_SECTOR - 1);
 	if (flog_wr + FLOG_HDR + flog_len > sec + FLOG_SECTOR) {
 		sec += FLOG_SECTOR;

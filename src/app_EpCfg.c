@@ -172,7 +172,7 @@ const af_simple_descriptor_t sensorDevice_simpleDesc =
 	HA_PROFILE_ID,                      	/* Application profile identifier */
 #if USE_AC_THERMOSTAT
 	HA_DEV_THERMOSTAT,              		/* Application device identifier */
-#elif USE_TILT_SENSOR
+#elif USE_TILT_SENSOR || USE_LEAK_SENSOR
 	HA_DEV_IAS_ZONE,              			/* Application device identifier */
 #else
 	HA_DEV_TEMPERATURE_SENSOR,              /* Application device identifier */
@@ -307,7 +307,11 @@ const zclAttrInfo_t onOff_attrTbl[] =
 zcl_iasZoneAttr_t g_zcl_iasZoneAttrs =
 {
 	.zoneState		= ZONE_STATE_NOT_ENROLLED,
+#if USE_LEAK_SENSOR
+	.zoneType		= ZONE_TYPE_WATER_SENSOR,
+#else
 	.zoneType		= ZONE_TYPE_CONTACT_SWITCH,
+#endif
 	.zoneStatus		= 0x00,
 	.iasCieAddr		= {0x00},
 	.zoneId 		= ZCL_ZONE_ID_INVALID,
@@ -464,6 +468,9 @@ const zcl_thermostatUICfgAttr_t g_zcl_thermostatUICfgDefault = {
 		.temp_offset = 0,
 		.humi_offset = 0,
 		.measureInterval = READ_SENSOR_TIMER_SEC,
+#if USE_LEAK_SENSOR
+		.temp_gain = TEMP_GAIN_ONE,
+#endif
 #if	USE_DISPLAY
 		.TemperatureDisplayMode = 0,
 #if SHOW_SMILEY
@@ -497,6 +504,9 @@ const zclAttrInfo_t thermostat_ui_cfg_attrTbl[] =
 	{ ZCL_THERMOSTAT_UI_CFG_ATTRID_DISPLAY_OFF,   ZCL_DATA_TYPE_ENUM8,    ACCESS_CONTROL_READ | ACCESS_CONTROL_WRITE, (u8*)&g_zcl_thermostatUICfgAttrs.display_off },
 #endif
 	{ ZCL_THERMOSTAT_UI_CFG_ATTRID_MEASURE_INTERVAL,   ZCL_DATA_TYPE_UINT8,    ACCESS_CONTROL_READ | ACCESS_CONTROL_WRITE, (u8*)&g_zcl_thermostatUICfgAttrs.measureInterval },
+#if USE_LEAK_SENSOR
+	{ ZCL_THERMOSTAT_UI_CFG_ATTRID_TEMP_GAIN,   ZCL_DATA_TYPE_UINT16,    ACCESS_CONTROL_READ | ACCESS_CONTROL_WRITE, (u8*)&g_zcl_thermostatUICfgAttrs.temp_gain },
+#endif
 
 #if USE_TRIGGER
 	{ ZCL_THERMOSTAT_UI_CFG_ATTRID_TRIGGER_TRH_T,   ZCL_DATA_TYPE_INT16,    ACCESS_CONTROL_READ | ACCESS_CONTROL_WRITE, (u8*)&trg.temp_threshold },
