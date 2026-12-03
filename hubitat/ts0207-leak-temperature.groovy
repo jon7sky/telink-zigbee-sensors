@@ -1,7 +1,7 @@
 /**
  * Tuya TS0207 water leak sensor with temperature (custom firmware) -- Hubitat driver
  *
- * Version 0.2.0
+ * Version 0.2.1
  *
  * Copyright (c) 2026 John Sevinsky
  *
@@ -57,7 +57,7 @@ metadata {
         attribute "uncalibratedTemperature", "number"
 
         fingerprint profileId: "0104", endpointId: "01",
-                    inClusters: "0000,0001,0020,0204,0402,0500", outClusters: "0019",
+                    inClusters: "0000,0001,0003,0020,0204,0402,0500", outClusters: "0019",
                     manufacturer: "Tuya", model: "TS0207T-z",
                     deviceJoinName: "TS0207 Leak + Temperature"
     }
